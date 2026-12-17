@@ -1,0 +1,2677 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>折线工坊 · 折线图编辑器</title>
+<style>*{box-sizing:border-box}
+:root{--blue:#305bee;--text:#19243c;--sub:#657289;--line:#e3e8f0;--pale:#eef3ff;--pad:clamp(14px,1.5vw,26px)}
+body{margin:0;background:#f4f6fa;color:var(--text);font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.row,header,.brand,.legend,b{display:flex;align-items:center;gap:8px}
+button{justify-content:center;border:1px solid transparent;cursor:pointer;background:none;border-radius:7px;padding:0 11px;height:36px;white-space:nowrap;color:#45536b;font-weight:500;transition:background .12s}
+button:disabled{opacity:.36;cursor:default}
+button:hover:not(:disabled){background:#f1f4fa;color:var(--blue)}
+button.on,button.on:hover:not(:disabled){color:var(--blue);background:var(--pale);font-weight:600}
+button.icon{width:32px;height:32px;padding:0;flex-shrink:0}
+button.small{font-size:13px;height:30px;padding:0 6px;gap:6px}
+button.border{border-color:#d8deea;background:white}
+button.primary{background:var(--blue);color:white;padding:0 16px;box-shadow:0 2px 4px #234ada18}
+button.primary:hover:not(:disabled){background:#1e49d9;color:white}
+button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid #809bff;outline-offset:1px}
+b{font-weight:500}b svg,button svg{flex-shrink:0}
+i{height:20px;width:1px;background:var(--line);margin:0 6px;flex-shrink:0}
+.grow{flex:1}
+.sub,#status{font-size:12px;color:var(--sub)}
+header{background:white;border-bottom:1px solid var(--line);height:68px;padding:0 var(--pad);gap:6px}
+.brand{font-size:19px;font-weight:700;gap:11px;margin-right:10px;white-space:nowrap}
+#name{max-width:18vw;overflow:hidden;text-overflow:ellipsis}
+#rename{padding:0 6px;color:var(--text)}
+#rename b{color:#8490a4}
+#save{display:flex;align-items:center;gap:5px;margin-left:6px}
+#save svg{color:#37977c}
+#load{margin-right:4px}
+.relative{position:relative}
+#menu{position:absolute;right:0;top:44px;z-index:6;background:white;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 8px 24px #24345219}
+#menu button{width:100%;justify-content:start;font-size:14px;gap:12px}
+hr{border:0;border-top:1px solid var(--line)}
+main{height:calc(100dvh - 68px);min-height:750px;display:grid;grid-template-columns:minmax(0,1fr) clamp(316px,24vw,370px);grid-template-rows:minmax(410px,1fr) auto;padding:var(--pad);gap:16px;max-width:2100px;margin:auto}
+.panel{background:white;border:1px solid #e0e6ef;box-shadow:0 2px 5px #263e7205;border-radius:14px;overflow:hidden;min-width:0}
+#canvas,aside,#chain{display:flex;flex-direction:column}
+#tools{padding:12px 16px;border-bottom:1px solid var(--line);gap:6px}
+#toolset,#zoom{gap:2px}
+#percent{text-align:center;min-width:48px;font-size:12px;white-space:nowrap}
+#plot [data-axis] [data-part]:hover{filter:brightness(.93)}
+@media(max-width:900px){main #canvas.panel{min-height:486px}}
+#legend{padding:13px 22px 0;gap:20px;font-size:13px;color:var(--sub)}
+.legend{gap:8px}
+em{display:block;width:22px;border-top:2px solid var(--blue);position:relative}
+span.legend em:after{content:"";position:absolute;border:2px solid var(--blue);width:5px;height:5px;top:-5px;left:7px;border-radius:100%;background:white}
+label.legend em{border-top:2px dashed #9ca8bc}
+label.legend{cursor:pointer}
+#plot{flex:1;width:100%;min-height:0;touch-action:none;user-select:none;overflow:hidden}
+#status{border-top:1px solid #edf0f6;padding:12px 20px;gap:7px}
+#stats{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resetViewBounds{margin-top:10px;color:var(--blue);background:#f1f5ff}
+.heading{height:36px;gap:9px}
+h2{font-size:16px;margin:0;font-weight:650}
+.heading>b{color:var(--blue)}
+#data .heading{height:54px;padding:0 20px}
+.tag{padding:2px 8px;font-size:12px;background:#f0f3f9;color:#546380;border-radius:6px}
+#sheet{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#c2cbda #f5f7fa;position:relative}
+#rail{height:120px;position:relative;font-size:13px;text-align:center}
+.col{position:absolute;top:0;width:94px;background:white;cursor:pointer;border-left:1px solid #edf0f5}
+.col div{height:40px;line-height:40px;border-top:1px solid #edf0f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.col div:first-child,.col.fixed{background:#f8f9fc;color:var(--sub);font-size:12px}
+.col.fixed{position:sticky;left:0;z-index:1;width:66px;cursor:default;border:0;border-right:1px solid var(--line);font-weight:600}
+.col:not(.fixed):hover{background:#f6f8ff}
+.col.active,.col.active:hover,.col.active div:first-child{background:var(--pale);color:var(--blue);font-weight:600}
+.col.active div:first-child{border-top:2px solid var(--blue)}
+.col svg{vertical-align:middle;margin-left:3px}
+aside{grid-row:1/3;grid-column:2;gap:16px;overflow-y:auto;scrollbar-width:thin}
+aside .panel{padding:16px 20px;flex-shrink:0}
+#chain{flex:1}
+#point .heading,#chain .heading{margin-bottom:14px}
+#point .heading button{padding:0 2px;font-size:13px;width:auto}
+#index{min-width:63px;color:var(--blue)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair label,#fields label{display:block;font-size:13px;color:var(--sub)}
+input:not([type=checkbox],[type=range],[type=file]),textarea,select{display:block;width:100%;border:1px solid #dce2ec;border-radius:7px;padding:8px 11px;margin-top:6px;font-size:14px;color:var(--text);background:white}
+input:disabled{background:#f7f9fc!important;color:#728097!important}
+input[type=checkbox]{margin:0;accent-color:var(--blue);width:15px;height:15px;cursor:pointer}
+#pointactions{margin-top:13px;gap:1px;font-size:13px;color:#45536b}
+#pointactions label{cursor:pointer}
+#pointactions i{height:14px}
+#remove:hover:not(:disabled){color:#ce3444;background:#fff2f3}
+#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#modes button{height:73px;border:1px solid var(--line);flex-direction:column;font-size:13px;gap:6px;padding:0}
+#modes button.on{border-color:#6585ff;box-shadow:inset 0 0 0 .3px #6585ff;background:#f2f6ff}
+#modes svg{color:#72819b}
+#modes .on svg,#modes button:hover svg{color:var(--blue)}
+.settings{font-size:13px;flex:1;padding-bottom:12px}
+#description{margin:14px 0 18px;line-height:1.65;color:var(--sub)}
+.segmented{background:#f2f4f9;border-radius:8px;padding:3px;margin-top:9px;gap:0}
+.segmented button{height:30px;flex:1;font-size:13px}
+.segmented button.on{background:white;box-shadow:0 1px 4px #23355d16}
+#neighborhood label{margin-top:18px}
+output{font-weight:600;color:var(--blue)}
+input[type=range]{appearance:none;margin:14px 0 6px;height:5px;display:block;width:100%;background:linear-gradient(to right,var(--blue) var(--val),#e7ebf3 var(--val));border-radius:6px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;height:15px;width:15px;border-radius:50%;border:2.5px solid var(--blue);background:white;box-shadow:0 1px 4px #24418433}
+#summary{border-top:1px solid var(--line);padding-top:14px;color:var(--sub);font-size:13px}
+#summary strong{font-weight:600;color:var(--blue)}
+.wide{width:100%;margin-top:16px}
+dialog{border:0;padding:20px 24px 24px;width:min(478px,94vw);border-radius:15px;box-shadow:0 20px 80px #12285633;color:var(--text)}
+dialog::backdrop{background:#12203b55}
+#fields{margin-top:18px;line-height:1.7}
+#fields p{color:#526079}
+#fields label{margin-top:10px}
+#fields textarea{font:14px/1.6 Consolas,monospace;resize:vertical;min-height:155px}
+#actions{margin-top:20px}
+#file{display:none}
+#error{color:#be3744;font-size:13px}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);border-radius:9px;padding:10px 18px;color:white;background:#1c2943;box-shadow:0 3px 18px #24345226;z-index:8}
+[hidden]{display:none!important}
+#canvas>div{flex-shrink:0}
+#lineBar{padding:8px 16px;gap:6px;border-bottom:1px solid var(--line);background:#fcfdff}
+#lineList{position:relative;min-width:0;overflow-x:auto;scrollbar-width:thin;gap:6px;scrollbar-color:#cdd6e8 transparent}
+#lineList button{flex:none;max-width:174px;font-size:13px;border:1px solid transparent;height:32px;padding:0 10px;gap:7px}
+.swatch{display:inline-block;width:10px;height:10px;background:var(--ink);border-radius:4px;flex:none}
+.lineName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lineList .selected{background:white;border-color:color-mix(in srgb,var(--ink) 45%,white);color:var(--text);font-weight:600;box-shadow:inset 0 -2px var(--ink)}
+#lineList .muted{opacity:.52;text-decoration:line-through}
+#lineList svg{color:var(--blue)}
+#lineBar #append{background:#f0f4fb;width:27px;height:27px}
+#lineBar #append:hover{background:#e4ecff}
+#legend span.legend em,#legend span.legend em:after{border-color:var(--ink)}
+.manageRow,.follower,.sourceLine{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.managerHead,.followerHeading{font-size:12px;color:var(--sub);gap:12px;margin-top:15px}
+.manageRow input[type=color]{width:27px;min-width:27px;height:29px;padding:0;border:0;background:none;cursor:pointer}
+.manageRow .sub{min-width:56px;text-align:center}
+#managers input.lineTitle,.follower input[type=number]{margin:0;min-width:0}
+.manageRow.dropped>*:not(button){text-decoration:line-through;opacity:.45;pointer-events:none}
+.sourceLine strong{overflow-wrap:anywhere}.sourceLine .sub{flex-shrink:0}
+.follower .lineName{flex:1;cursor:pointer}
+.follower input[type=number]{width:94px;padding:6px 8px}
+#importModes{margin:0 0 15px}
+#importModes button{font-size:13px}
+#fields #browse,#fields #example{font-size:13px}
+#importHints{line-height:1.7}
+#crossLabel{white-space:nowrap}
+@media(max-width:630px){
+ #lineBar{padding:6px 8px;gap:3px;flex-wrap:wrap}
+ #lineList{flex:0 0 100%;padding-bottom:2px}
+ #lineList button{height:28px;padding:0 7px;font-size:12px}
+ #lineBar i,#lineBar #manage svg{display:none}
+ #lineBar button.small{padding:0 4px;font-size:12px}
+ #lineList button{max-width:126px}
+ #managers .sub{display:none}
+}
+@media(max-width:900px){main #canvas{height:clamp(426px,58vh,588px)}}
+#gridTools{gap:0;border:1px solid #dce3f1;border-radius:7px;overflow:hidden}
+#gridTools button{border-radius:0;padding:0 9px;height:28px;font-size:12px}
+#gridTools button+button{border-left:1px solid #dce3f1}
+#gridTools:has(.on){border-color:#a6baff}
+#axisTools{border:1px solid #dce3f1;border-radius:7px;overflow:hidden;gap:0}
+#axisTools button{height:28px;font-size:12px;gap:4px;padding:0 8px;border-radius:0}
+#axisTools button+button{border-left:1px solid #dce3f1}
+#axisTools button.on{background:#e5eeff;color:#194ed6}
+#zoom #zoomBox{padding:0 7px;gap:4px;font-size:13px}
+#menu button{white-space:nowrap}
+#dialog:has(#snapSettings){width:min(558px,95vw);max-height:94dvh;scrollbar-width:thin}
+#dialog:has(#snapSettings) #fields{margin-top:8px}
+#snapSettings .axisPanel{margin:10px 0;border:1px solid #e0e7f2;padding:11px 14px;border-radius:10px}
+#snapSettings .axisPanel.enabled{border-color:#b9cafa;background:#f6f9ff}
+#snapSettings .axisPanel .checkline{font-weight:600;white-space:nowrap}
+#snapSettings .enabled .checkline{color:var(--blue)}
+#snapSettings .row label,#snapSettings .row select{margin:0}
+#snapSettings .row select{width:auto;max-width:65%;height:32px;padding:3px 8px;font-size:13px}
+#snapSettings .pair label{margin-top:6px}
+#snapSettings .pair input{margin-top:2px;padding:5px 9px}
+#snapSettings #quick{margin:9px 0 0;gap:5px;flex-wrap:wrap}
+#snapSettings #quick button{height:26px;font-size:12px}
+#snapSettings textarea{min-height:54px;padding:7px 9px}
+#snapSettings .gridOptions{padding:1px 0 11px;border-bottom:1px solid var(--line)}
+#snapSettings .gridOptions>.checkline{margin-top:6px}
+#snapSettings .gridOptions .sub{margin:1px 0 8px 24px}
+#snapSettings .settingLine{margin-top:9px;justify-content:space-between}
+#snapSettings .settingLine>label:first-child{color:var(--text)}
+#snapSettings #snapPreview{color:#3e5c8e;overflow-wrap:anywhere}
+#dialog:has(#snapSettings) #actions{margin-top:10px;background:white;position:sticky;bottom:-24px;padding:9px 0 12px;margin-bottom:-12px}
+@media(max-width:500px){#dialog:has(#snapSettings) #actions{bottom:-14px}}
+@media(max-width:500px){
+ #dialog:has(#snapSettings){padding:14px}
+ #snapSettings .axisPanel{padding:8px}
+ #snapSettings .row{gap:4px;flex-wrap:wrap}
+ #snapSettings .row select{font-size:12px;padding:3px}
+ #snapSettings .axisPanel .checkline{font-size:12px;gap:4px}
+}
+#snapLabel{max-width:105px;overflow:hidden;text-overflow:ellipsis}
+#yhead{font-size:13px;gap:4px;color:var(--sub);height:19.5px}
+#yhead button{width:22px;height:19px;padding:0;border:1px solid #dae2f0;background:#f7f9fe;border-radius:5px;color:var(--blue)}
+#yhead svg{width:13px}
+#neighborhood .radiusLine{margin-top:14px;gap:6px}
+#neighborhood .radiusLine label{margin:0}
+#radiusMark{display:flex;align-items:center;gap:2px;font-size:11px;color:#8692a6}
+#radiusBlock input#radiusNum{margin:0;width:79px;height:27px;font-size:13px;text-align:center;padding:1px 3px 1px 6px;color:var(--blue);font-weight:600;border-radius:6px}
+#radiusBlock input#radiusNum:invalid{border-color:#ef8072}
+.trackWrap{position:relative;display:flex;height:24px;align-items:center;margin:3px 0 -4px}
+#radiusBlock #radius{margin:0}
+.electric{display:none;position:absolute;inset:0;width:100%;height:100%;fill:none;pointer-events:none;stroke-linejoin:round;stroke-linecap:round}
+.charged .electric{display:block;filter:drop-shadow(0 0 3px #6e66ff)}
+.electric path{stroke:#6545ef;stroke-width:2.2;animation:branch .7s steps(2,end) infinite alternate}
+.electric path:nth-child(2){stroke:#18afff;animation-delay:-.55s}
+.electric .spark{stroke:white;stroke-width:1.6;stroke-dasharray:50 32 14 40;animation:arc 1.4s linear infinite}
+@keyframes arc{to{stroke-dashoffset:-272}}
+@keyframes branch{0%{opacity:.42;transform:translateY(-1px)}55%{opacity:1;transform:translateY(1px)}100%{opacity:.76;transform:translateY(0)}}
+#radiusBlock.charged #radius{background:linear-gradient(100deg,#563df3,#179efb,#813bea);box-shadow:0 0 7px #6c72ff73}
+#radiusBlock.charged #radius::-webkit-slider-thumb{border-color:#7141ff;box-shadow:0 0 7px #8653ff;position:relative;z-index:2}
+#radiusBlock.charged #radiusMark{color:#7342ee;font-weight:600}
+#radiusBlock.charged #radiusMark svg{fill:#d9cbff}
+#radiusBlock.charged input#radiusNum{border-color:#b5a3ff;color:#6335e7;background:#f7f5ff}
+@media(prefers-reduced-motion:reduce){.charged .electric path{animation:none}}
+#fields .checkline{display:flex;align-items:center;gap:9px;color:var(--text);font-size:14px;cursor:pointer}
+#fields .checkline input{flex-shrink:0}
+#quick{display:flex;gap:6px;margin:10px 0 15px}
+#quick button{flex:1;padding:0 4px;height:30px;font-size:13px}
+#fields .sub{margin:9px 0}
+#fields .summaryGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.summaryGrid button{display:block;height:auto;text-align:left;padding:9px 12px}
+.summaryGrid strong{display:block;color:var(--blue);font-size:18px;overflow:hidden;text-overflow:ellipsis}
+.summaryGrid small{color:var(--sub)}
+#fields .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#fields .peakNav{display:flex;gap:6px;flex-wrap:wrap}
+#fields .peakNav button{flex:1;font-size:13px;padding:0 8px}
+@media(max-height:865px){#neighborhood .radiusLine{margin-top:9px}}
+@media(max-width:690px){
+ #legend.row{gap:7px;flex-wrap:wrap}
+ #legend label.legend em,#axes span,#gridTools b{display:none}
+ #gridTools button{padding:0 5px;gap:4px}
+ #data .heading{gap:3px}#data .heading i{display:none}
+ #data .heading button{padding:0 4px;font-size:12px}
+ #analyse svg{display:none}
+}
+@media(max-width:420px){#legend span.legend{display:none}#legend #axes{padding:0 3px}#data .heading>b{display:none}}
+@media(max-height:865px){
+header{height:60px}main{height:calc(100dvh - 60px);min-height:671px;gap:12px;padding:14px}aside{gap:12px}
+aside .panel{padding:12px 16px}#point .heading,#chain .heading{margin-bottom:8px}#pointactions{margin-top:8px}
+#modes button{height:60px;gap:3px}#description{margin:10px 0 12px}#neighborhood label{margin-top:12px}
+#summary{padding-top:10px}#tools{padding:8px 12px}#legend{padding-top:7px}#status{padding:9px 16px}
+#data .heading{height:46px}#rail{height:102px}.col div{height:34px;line-height:34px}
+}
+@media(max-width:1150px){#toolset button,#batch{padding:0 6px;gap:4px}#tools{gap:2px}#status #stats{display:none}#save{display:none}main{gap:12px;padding:12px}}
+@media(max-width:1020px){#tools{flex-wrap:wrap}#tools>i{display:none}#batch{font-size:0;gap:0}#tools button{font-size:13px}#batch{font-size:0!important}#toolset button{padding:0 4px}#zoom i{display:none}#percent{min-width:38px}}
+@media(max-width:900px){
+header{flex-wrap:wrap;height:auto;padding:10px;gap:3px}header i,#rename{display:none}
+main{display:flex;flex-direction:column;height:auto;min-height:0}
+#canvas{height:clamp(345px,52vh,525px);flex:none}aside{display:contents}
+#point{order:1}#chain{order:2}#data{order:3}#tools{padding:6px 9px}
+#point,#chain{padding:12px 16px}#modes{grid-template-columns:repeat(6,1fr)}
+#status{padding:7px 10px}#legend{padding:4px 12px 0;gap:10px}
+#data .heading{padding:0 10px}#modes button{height:61px}#description{margin:10px 0}
+}
+@media(max-width:560px){
+.brand{font-size:16px;gap:5px;margin:0}.brand svg{width:26px}header button{padding:0 6px;font-size:13px;gap:4px}button#export{padding:0 9px}header button.icon{width:26px}#load svg,#export b,#reset,#percent,#tools>i,#goto svg,#copy svg{display:none}
+main{padding:7px;gap:8px}#tools button{font-size:0;gap:0;width:32px}#toolset button.on{font-size:13px;width:auto;gap:4px}
+#legend{font-size:12px}#modes{grid-template-columns:repeat(3,1fr)}#tip{font-size:11px}#toast{width:max-content;max-width:90vw}
+}
+/* Keep movement, falloff, and smoothing controls together in the inspector. */
+#chain{flex:1 0 auto;padding:13px 17px}
+#chain .heading{margin-bottom:8px}
+#help{color:var(--sub);font-size:12px}
+#chain .settings{padding-bottom:13px;flex:0 0 auto}
+#modes{gap:6px}
+#modes button{height:54px;gap:3px;font-size:12px}
+#modes button svg{height:20px}
+#description{margin:9px 0;font-size:12px}
+#chain:has(#bounds:not([hidden])) #description{display:none}
+#neighborhood>div:first-child{display:none}
+#neighborhood label{margin-top:12px}
+#neighborhood .radiusLine{margin-top:9px}
+#chain .segmented button{height:28px;padding:0 6px}
+#bounds,#smoothPanel{font-size:13px}
+#chain #bounds input,#smoothPanel input[type=number],#chain select{height:30px;min-width:0;padding:3px 6px;margin:0;font-size:13px;border-radius:6px}
+.intervalRow,.edgeRow,.smoothRow{gap:8px;margin-top:9px}
+.intervalRow label,.edgeRow label,.smoothRow label{white-space:nowrap;min-width:27px}
+#bounds .intervalRow input{width:0;flex:1;text-align:center}
+#bounds button.small{font-size:12px;height:30px;padding:0 7px}
+#reselect{color:var(--blue);background:var(--pale)}
+#bounds #offsetY{text-align:left}
+#bounds #applyShift{color:var(--blue);min-width:82px}
+.edgeHeading{font-size:13px;margin-top:8px}
+#sides{margin-top:4px}
+#bounds .edgeRow input{width:77px;text-align:center}
+#bounds .edgeRow select,#smoothPanel select{flex:1}
+.edgeRow span{color:var(--sub)}
+#smoothPanel{border-top:1px solid var(--line);padding:13px 0}
+#strategyHint{font-size:12px;line-height:1.5;margin:4px 0 2px;color:#566784}
+#strategyGraph{flex:none}
+#smoothPanel #strategy{font-weight:500;color:#1e4dba}
+@media(min-width:901px) and (max-height:940px){
+ #chain #smoothPanel{padding:8px 0}
+ #smoothPanel .smoothRow,#smoothPanel .smoothActions{margin-top:5px}
+ #chain #strategyHint{font-size:11px;margin-top:3px}
+ #chain #strategyRow{margin-top:5px}
+}
+.smoothHeading{gap:7px}
+.smoothHeading b,.smoothHeading strong{font-size:15px}
+.smoothHeading b{color:var(--blue)}
+.smoothHeading label,.smoothActions label{font-size:12px;cursor:pointer}
+#afterMove{appearance:none;background:#cbd4e2;height:19px;width:34px;position:relative;border-radius:15px;transition:background .15s}
+#afterMove:checked{background:#078c77}
+#afterMove:before{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:white;box-shadow:0 1px 2px #21355233;transition:transform .15s}
+#afterMove:checked:before{transform:translateX(15px)}
+#smoothPanel.automatic .smoothHeading label{color:#037765}
+#smoothPanel .smoothRow input[type=number]{flex:1;width:0;text-align:center}
+#smoothPanel .smoothRow input[type=range]{flex:1;min-width:0;margin:9px 1px}
+#smoothPanel output{min-width:36px;text-align:right}
+#scopeHint{min-width:46px;text-align:right}
+.smoothActions{margin-top:10px}
+.smoothActions label:has(:disabled){color:#8491a6}
+#smoothOnce{height:32px;font-size:13px;gap:6px;padding:0 14px}
+#smoothOnce:not(:disabled):hover{background:#088774}
+#summary{margin-top:auto;min-height:28px;padding-top:9px;font-size:12px;gap:5px}
+#canvas #tools{gap:4px}
+#toolset button,#batch{padding:0 8px;gap:6px}
+@media(min-width:901px){
+ #point{padding:12px 17px}
+ #point .heading{margin-bottom:7px}
+ #pointactions{margin-top:8px}
+ #point input:not([type=checkbox]){height:34px;padding:5px 8px}
+ aside{gap:12px}
+}
+@media(max-width:1200px) and (min-width:901px){
+ #toolset button,#batch{padding:0 5px;font-size:13px;gap:3px}
+ #toolset button:not(.on) svg{display:none}
+ #zoom{gap:0}
+}
+@media(max-width:1060px) and (min-width:901px){
+ #canvas #tools{padding:7px 8px;gap:2px}
+ #tools>i,#zoom i{display:none}
+ #batch{font-size:12px!important;padding:0 4px}
+ #batch svg{display:none}
+ #zoom button{width:27px}
+}
+@media(max-width:560px){#toolset button,#batch{padding:0 4px;gap:0}#toolset button.on{font-size:12px}}
+@media(min-width:901px) and (max-height:875px){
+ #chain{padding:9px 14px}
+ #chain .heading{margin-bottom:5px;height:28px}
+ #chain .settings{padding-bottom:8px}
+ #modes button{height:43px;gap:1px}
+ #modes button svg{height:16px}
+ #chain #description{display:none}
+ #neighborhood .radiusLine,#neighborhood label{margin-top:6px}
+ #neighborhood #strength{margin:9px 0 5px}
+ #smoothPanel{padding:8px 0}
+ .intervalRow,.edgeRow,.smoothRow,.smoothActions,.edgeHeading{margin-top:6px}
+ #summary{padding-top:6px}
+}
+@media(min-width:901px) and (max-height:790px){
+ #point{padding:8px 14px}
+ #point .heading{height:28px}
+ #pointactions{margin-top:4px}
+ #point input:not([type=checkbox]){margin-top:3px;height:30px}
+ #chain #modes button{height:33px;flex-direction:row;gap:4px}
+ #chain #modes button svg{width:25px}
+ #chain #modes{gap:4px}
+ #chain .segmented button{height:24px}
+ #chain #bounds input,#chain select,#bounds button.small{height:27px}
+ #chain .edgeHeading{height:19px}
+}
+#lineBar #append{width:auto;font-size:12px;gap:3px;padding:0 7px;flex-shrink:0}
+header .icon span{display:none}
+@media(min-width:1180px){
+ header .icon span{display:inline}
+ header button.icon{width:auto;gap:5px;font-size:13px;padding:0 7px}
+}
+#smoothKey{color:#078774;gap:6px}
+#smoothKey b{width:18px;background:#079983;height:3px;border-radius:4px}
+#delta{font-size:12px;color:#435678;border:1px solid var(--line);height:26px;padding:0 7px;margin-left:4px}
+#delta.on{color:var(--blue);border-color:#bed0ff}
+.col.raised{--diff:#078774}
+.col.lowered{--diff:#d77325}
+.col.inserted{--diff:#794ddd}
+.col:not(.fixed) div:last-child{box-shadow:inset 0 -3px var(--diff,transparent)}
+#data:has(#delta.on) .col:not(.fixed) div:last-child{color:var(--diff,#768399)}
+#chain #summary{font-size:12px;white-space:nowrap}
+.followModes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#chain #modes .followModes button{flex-direction:row;gap:6px;font-weight:600;height:43px}
+#chain #modes .followModes svg{width:38px;height:22px}
+#asymGrid{display:grid;grid-template-columns:80px repeat(2,minmax(0,1fr));align-items:center;text-align:center;gap:5px 9px;font-size:13px;margin:11px 0 7px}
+#asymGrid span{text-align:left}
+#asymGrid span:first-child,#asymGrid b{font-size:12px;color:#64738c;font-weight:500}
+#asymGrid b{display:block;text-align:center}
+#asymGrid input{height:29px;margin:0;text-align:center;font-size:14px;padding:0 3px;color:var(--blue)}
+#asymGrid input:nth-last-child(-n+2){color:#008575}
+#asymGrid input.adjusting,#followPoint input.adjusting{box-shadow:0 0 0 2px currentColor}
+.syncKey:before,.fadeKey:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 9px 0 3px;background:#325fee}
+.fadeKey:before{background:#008575;transform:rotate(45deg);border-radius:2px}
+#asymPanel .sub{font-size:12px}
+#followPoint{padding-top:8px}
+.followControl{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:13px}
+.followControl .trackWrap{flex:1;min-width:0;margin:0 4px}
+.followControl .trackWrap input{margin:0}
+.followControl .trackWrap.charged input{background:linear-gradient(100deg,#563df3,#179efb,#813bea);box-shadow:0 0 7px #6c72ff73}
+#followPoint input[type=number]{width:72px;height:28px;padding:1px 3px;font-size:13px;text-align:center;color:var(--blue);margin:0}
+#followHint{margin-top:6px;line-height:1.65}
+#outerHint{font-size:12px}
+#chain:has(#bounds:not([hidden])) #modes>button{height:41px;gap:0}
+#chain:has(#bounds:not([hidden])) #modes>button svg{height:16px}
+@media(min-width:901px) and (max-height:885px){
+ #chain #modes .followModes button{height:33px;gap:4px}
+ #chain #modes .followModes svg{width:30px}
+ #chain:has(#bounds:not([hidden])) #modes>button{height:32px;flex-direction:row;gap:3px}
+ #chain:has(#bounds:not([hidden])) #modes>button svg{width:23px}
+}
+@media(max-width:370px){#chain #modes .followModes svg{width:23px}#outerHint,#asymPanel .sub{font-size:11px}}
+@media(min-width:901px) and (max-height:930px){
+ #chain{padding-bottom:9px}
+ #smoothPanel{padding-bottom:9px}
+ #chain .settings{padding-bottom:9px}
+}
+@media(max-width:1100px){
+ #legend{gap:10px}
+ #data .heading{gap:6px;padding:0 10px}
+ #data .heading button{font-size:12px}
+}
+@media(max-width:680px){
+ #legend #smoothKey{display:none}
+ #data .heading i,#data .heading>b,#data .heading button svg{display:none}
+ #data .heading{gap:3px}
+ #data .heading button{padding:0 4px}
+ #data #delta{margin:0}
+ #data h2{font-size:14px}
+ #data .tag{padding:2px 4px}
+}
+@media(max-width:560px){
+ #canvas #tools{flex-wrap:wrap;gap:2px;padding:4px 7px}
+ #canvas #tools #toolset{justify-content:space-between;flex:1}
+ #canvas #tools #toolset button,#canvas #tools #batch{width:auto;font-size:12px!important;gap:3px;padding:0 5px;height:30px}
+ #canvas #tools #toolset button svg,#canvas #tools #batch svg{display:none}
+ #canvas #tools .grow{display:none}
+ #canvas #zoom{width:100%;justify-content:center}
+ #canvas #zoom button{height:23px}
+ #canvas #zoom #percent{display:inline}
+}
+@media(max-width:380px){
+ #data .heading #goto{font-size:0}
+ #data .heading #goto svg{display:block}
+ #canvas #tools #toolset button,#canvas #tools #batch{padding:0 2px}
+}
+@media(min-width:561px) and (max-width:1150px){
+ #zoomBox span,#axisTools #axes span{display:none}
+ #zoom #zoomBox{width:30px;padding:0}
+ #axisTools button{padding:0 5px}
+}
+@media(max-width:680px){
+ #legend.row{gap:5px;padding-left:7px;padding-right:7px;flex-wrap:wrap}
+ #axisTools button{padding:0 5px;gap:2px}
+ #canvas #zoom #zoomBox{width:auto;gap:3px;font-size:12px;padding:0 6px}
+}
+@media(max-width:380px){#legend #gridTools button{padding:0 3px}#legend #gridTools #snapToggle svg{display:none}}
+
+.guideBox{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0;padding:11px 13px;border-radius:10px;background:#f0f5ff;color:#203d78;font-size:13px}
+.guideBox .sub{margin-top:4px;white-space:normal;color:#496187;line-height:1.5}
+.guideBox button{background:#fff;border:1px solid #c8d8ff;color:#244bc4;font-size:13px;white-space:nowrap}
+.guideBox button:hover{background:#e3edff}
+@media(max-width:520px){.guideBox button{width:100%}}
+</style></head>
+<body>
+<header><div class="brand"><svg height="34" width="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#325cef"/><path d="M5 23 13 13 20 19 29 9" stroke="white" stroke-width="2.3" fill="none" stroke-linejoin="round"/><g fill="white"><circle cx="6" cy="22" r="2.4"/><circle cx="13" cy="13" r="2.6"/><circle cx="20" cy="19" r="2.6"/><circle cx="28" cy="10" r="2.5"/></g></svg>折线工坊</div>
+<i></i><button id="rename" title="修改名称"><span id="name"></span><b data-icon="pencil"></b></button>
+<span id="save" class="sub"></span><div class="grow"></div>
+<button class="icon" id="undo" title="撤销 Ctrl+Z" data-icon="undo"><span>撤销</span></button><button class="icon" id="redo" title="重做 Ctrl+Y" data-icon="redo"><span>重做</span></button>
+<button class="icon" id="reset" title="恢复当前线的原始点" data-icon="reset"><span>还原当前线</span></button>
+<i></i><button class="border" id="load" data-icon="import">导入数据</button>
+<div class="relative"><button class="primary" id="export" data-icon="export">导出<b data-icon="down"></b></button>
+<div id="menu" hidden>
+<button data-out="all" data-multi data-icon="table">全部折线 CSV</button>
+<button data-out="allraw" data-multi data-icon="reset">全部原始坐标 CSV</button>
+<button data-out="split" data-multi data-icon="layers">每条折线一个 CSV · ZIP</button>
+<button data-out="csv" data-icon="table">当前折线 CSV</button>
+<button data-out="copy" data-icon="copy">复制当前线坐标</button>
+<button data-out="raw" data-icon="reset">当前线原始坐标 CSV</button>
+<hr>
+<button data-out="png" data-icon="image">高清图片 PNG</button>
+<button data-out="svg" data-icon="chart">矢量图 SVG</button>
+<button data-out="json" data-icon="file">保存项目 JSON</button>
+<hr><button data-out="guide" data-icon="export">下载 AI 引导文件</button></div></div></header>
+<main>
+<section id="canvas" class="panel">
+<div id="lineBar" class="row"><div id="lineList" class="row" aria-label="切换当前折线"></div><button class="small" id="append" title="追加导入折线" aria-label="追加导入折线" data-icon="plus">添加折线</button><div class="grow"></div>
+<button class="small" id="manage" title="管理折线" data-icon="layers">折线管理</button><i></i><button class="small" id="cross" data-icon="link"><span id="crossLabel">跨线联动</span></button></div>
+<div id="tools" class="row">
+<div id="toolset" class="row">
+<button data-tool="edit" data-icon="pointer" title="选择并拖动数据点 (V)"><span id="dragLabel">拖动点</span></button>
+<button data-tool="add" data-icon="add" title="在空白处单击加点 (A)">加点</button>
+<button data-tool="select" data-icon="range" title="横向框选，松开后拖动区间内的点 (S)">框选平移</button>
+<button data-tool="pan" data-icon="hand" title="平移视图 (H)">移视图</button></div>
+<i></i><button data-icon="adjust" id="batch">区间处理</button>
+<div class="grow"></div>
+<div id="zoom" class="row">
+<button id="zoomBox" data-tool="box" data-icon="zoomBox" title="框选放大 (Z)" aria-label="框选放大"><span>框选放大</span></button>
+<button id="minus" title="缩小" class="icon" data-icon="minus"></button><span id="percent"></span><button id="plus" class="icon" title="放大" data-icon="plus"></button><i></i><button class="icon" id="fit" title="适应画布 (F)" data-icon="fit"></button></div>
+</div>
+<div class="row" id="legend">
+<span class="legend"><em></em><span id="singleLabel">当前折线</span></span>
+<label class="legend"><input type="checkbox" id="compare" checked><em></em>原始折线</label>
+<span class="legend" id="smoothKey" hidden><b></b>平滑范围</span>
+<div class="grow"></div>
+<div id="gridTools" class="row">
+<button id="snapToggle" class="small" title="开关 Y 网格吸附 (G)" data-icon="magnet"><span id="snapLabel"></span></button>
+<button id="precision" class="small" title="吸附与精度设置" aria-label="吸附与精度设置">吸附设置<b data-icon="down"></b></button></div>
+<div id="axisTools" class="row">
+<button class="small" id="axes" data-icon="axes" aria-label="坐标轴" title="坐标轴名称与显示范围"><span>坐标轴</span></button>
+<button class="small" id="lockViewX" aria-label="锁定 X 轴显示范围"></button>
+<button class="small" id="lockViewY" aria-label="锁定 Y 轴显示范围"></button>
+</div>
+</div>
+<svg id="plot" role="img" aria-label="折线图，拖动圆点可修改坐标"></svg>
+<div class="row" id="status"><b data-icon="mouse"></b><span id="tip"></span><div class="grow"></div><span id="stats"></span></div>
+</section>
+<section id="data" class="panel">
+<div class="row heading"><b data-icon="table"></b><h2>数据点</h2><span id="count" class="tag"></span><button id="delta" class="small" aria-pressed="false" title="按相同 X 对比当前 Y 与原始 Y。复制和导出始终使用实际坐标。">ΔY 差值</button><div class="grow"></div><button id="analyse" class="small" data-icon="chart" title="统计与峰谷定位">统计与峰谷</button><i></i><button id="goto" class="small" data-icon="target" title="定位当前点">定位当前点</button><i></i><button id="copy" class="small" data-icon="copy">复制数据</button></div>
+<div id="sheet"><div id="rail"></div></div>
+</section>
+<aside>
+<section id="point" class="panel">
+<div class="row heading"><b data-icon="target"></b><h2>当前点</h2><div class="grow"></div><button id="prev" class="icon" title="上一个点" data-icon="left"></button><button id="index" title="跳转到指定序号"></button><button class="icon" id="next" title="下一个点" data-icon="right"></button></div>
+<div class="pair"><label>X 坐标<input type="text" id="x" spellcheck="false" inputmode="decimal"></label><div><div class="row" id="yhead"><label for="y">Y 坐标</label><div class="grow"></div><button id="decY" title="减小 Y" data-icon="minus"></button><button id="incY" title="增大 Y" data-icon="plus"></button></div><input type="text" id="y" spellcheck="false" inputmode="decimal"></div></div>
+<div class="row" id="pointactions"><label class="row"><input type="checkbox" id="fix" checked>固定点的 X</label><div class="grow"></div><button class="small" id="lock"></button><i></i><button class="small" id="remove" title="删除当前点 (Delete)" data-icon="trash">删除</button></div>
+</section>
+<section id="chain" class="panel">
+<div class="row heading"><b data-icon="link"></b><h2>联动设置</h2><div class="grow"></div><button id="help" class="small" title="操作说明" data-icon="help">操作说明</button></div>
+<div id="modes"></div>
+<div class="settings">
+<p id="description"></p>
+<div id="followPoint" hidden>
+<div class="followControl"><label for="innerCount">同步半径</label><div class="trackWrap"><input id="innerRange" type="range" min="1" max="15" aria-label="同步半径滑条"></div><input id="innerCount" type="number" min="1" max="50000" inputmode="numeric" title="中心点左右各有多少个点等量移动"><span>点</span></div>
+<div class="followControl"><label for="outerCount">过渡宽度</label><div class="trackWrap"><input id="outerRange" type="range" min="1" max="15" aria-label="过渡宽度滑条"></div><input id="outerCount" type="number" min="1" max="50000" inputmode="numeric" title="同步范围外两侧各有多少个点渐变跟随"><span>点</span></div>
+<div id="followHint" class="sub"></div>
+</div>
+<div id="asymPanel" hidden>
+<div id="asymGrid">
+<span>范围（点）</span><b>左侧</b><b>右侧</b>
+<span class="syncKey">同步</span>
+<input id="asymleftInner" type="number" min="0" max="50000" inputmode="numeric">
+<input id="asymrightInner" type="number" min="0" max="50000" inputmode="numeric">
+<span class="fadeKey">衰减</span>
+<input id="asymleftOuter" type="number" min="0" max="50000" inputmode="numeric">
+<input id="asymrightOuter" type="number" min="0" max="50000" inputmode="numeric">
+</div>
+<div class="sub">拖图上方的方块或菱形调范围，填 0 可关闭。</div>
+</div>
+<div id="neighborhood">
+<div class="row">联动方向</div>
+<div class="row segmented" id="dirs"><button data-dir="-1">向左</button><button data-dir="0">双向</button><button data-dir="1">向右</button></div>
+<div id="radiusBlock">
+<div class="row radiusLine"><label for="radiusNum">联动半径</label><span id="radiusMark"></span><div class="grow"></div><input type="number" id="radiusNum" min="1" max="50000" step="1" inputmode="numeric" title="输入 1 到 50000 的整数"><span>点</span></div>
+<div class="trackWrap">
+<input type="range" aria-label="联动半径滑条" min="1" max="15" id="radius">
+<svg class="electric" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
+<path d="M1 12 24 10 19 15 44 9 52 13 67 11 85 5 78 14 102 10 113 16 128 11 144 13 161 7 155 16 184 9 197 13 219 7 213 15 239 9 253 14 273 10 294 12"/>
+<path d="M1 12 23 15 44 11 63 13 71 8 77 12 99 9 95 16 119 8 140 15 148 10 166 14 185 6 180 14 209 9 227 14 252 10 259 15 273 11 294 12"/>
+<path class="spark" d="M1 12 24 10 19 15 44 9 52 13 67 11 85 5 78 14 102 10 113 16 128 11 144 13 161 7 155 16 184 9 197 13 219 7 213 15 239 9 253 14 273 10 294 12"/>
+</svg></div></div>
+<label class="row" for="strength">联动强度<div class="grow"></div><output id="stext"></output></label>
+<input type="range" min="0" max="100" step="1" id="strength">
+</div>
+<div id="bounds" hidden>
+<div class="row intervalRow"><span>区间</span><input type="number" min="1" id="from" aria-label="起始序号"><span>至</span><input type="number" min="1" id="to" aria-label="结束序号"><button class="small" id="reselect" data-icon="range" title="在图上重新选择区间">重选</button></div>
+<div class="row intervalRow"><label for="offsetY">ΔY</label><input type="number" step="any" value="1" id="offsetY"><button class="border small" id="applyShift" title="正值上移，负值下移，可重复点击">平移区间</button></div>
+<div class="row edgeHeading">边缘衰减<div class="grow"></div><svg id="edgeGraph" width="106" height="25" viewBox="0 0 106 25" aria-label="位移权重示意"></svg></div>
+<div class="row segmented" id="sides"><button data-side="none">关闭</button><button data-side="left">仅左</button><button data-side="both">双侧</button><button data-side="right">仅右</button></div>
+<div class="edgeRow row" id="leftRow"><label for="leftCurve">左侧</label><select id="leftCurve"></select><input type="number" min="1" max="50000" id="leftSize" aria-label="左侧衰减点数"><span>点</span></div>
+<div class="edgeRow row" id="rightRow"><label for="rightCurve">右侧</label><select id="rightCurve"></select><input type="number" min="1" max="50000" id="rightSize" aria-label="右侧衰减点数"><span>点</span></div>
+</div>
+</div>
+<div id="smoothPanel">
+<div class="row smoothHeading"><b data-icon="wave"></b><strong id="smoothLabel">平滑</strong><span class="sub" id="outerHint" hidden></span><div class="grow"></div><label class="row" for="afterMove">移动后平滑<input type="checkbox" role="switch" id="afterMove"></label></div>
+<div class="row smoothRow" id="strategyRow"><label for="strategy">策略</label><select id="strategy" aria-label="平滑策略" aria-describedby="strategyHint"></select><svg id="strategyGraph" viewBox="0 0 60 26" width="56" height="26" aria-hidden="true"></svg></div>
+<div class="sub" id="strategyHint"></div>
+<div class="row smoothRow"><label for="scope">范围</label><select id="scope"><option value="affected">跟随联动范围</option><option value="radius">当前点两侧</option><option value="selection">仅选区内部</option><option value="edges">仅衰减区</option><option value="custom">指定序号</option><option value="all">整条折线</option></select><span class="sub" id="scopeHint"></span></div>
+<div class="row smoothRow" id="smoothCustom" hidden><label for="smoothLo">起止</label><input type="number" min="1" id="smoothLo" aria-label="平滑起点"><span>至</span><input type="number" min="1" id="smoothHi" aria-label="平滑终点"></div>
+<div class="row smoothRow" id="smoothRadiusRow" hidden><label for="smoothRadius">两侧各</label><input type="number" min="1" max="50000" id="smoothRadius"><span>点</span></div>
+<div class="row smoothRow"><label for="smoothPower">强度</label><input type="range" min="0" max="100" step="1" id="smoothPower"><output id="powerText"></output></div>
+<div class="row smoothActions"><label class="row" title="自动平滑时保留拖动点的目标坐标"><input type="checkbox" id="keepAnchor"><span id="keepText">保留拖动点</span></label><label class="row" hidden title="平滑过渡区和同步区，包括当前中心点"><input type="checkbox" id="includeSync">包含同步区</label><label class="row" hidden title="范围内的拖动点也参与平滑，峰高可能改变"><input type="checkbox" id="includeAnchor">包含拖动点</label><div class="grow"></div><button class="primary" id="smoothOnce" title="悬停预览，点击一次执行一次 (M)">平滑一次</button></div>
+</div>
+<div id="summary" class="row"></div>
+</section>
+</aside>
+</main>
+<dialog id="dialog"><div class="row heading"><h2 id="title"></h2><div class="grow"></div><button class="icon" data-icon="close" id="close" title="关闭"></button></div>
+<form id="form"><div id="fields"></div><p id="error" role="alert"></p><div class="row" id="actions"><div class="grow"></div><button id="cancel" type="button" class="border">取消</button><button class="primary" id="ok">确定</button></div></form>
+</dialog>
+<div id="toast" hidden role="status"></div>
+<script>'use strict';
+const $=id=>document.getElementById(id),all=q=>Array.from(document.querySelectorAll(q));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),clone=structuredClone,round=x=>Number(x.toPrecision(14));
+const LIMIT=50000, KEY='line-workbench-v1';
+function check(ok,msg){if(!ok)throw Error(msg)}
+function valid(n){return Number.isFinite(n)&&Math.abs(n)<=1e100&&(n===0||Math.abs(n)>=1e-100)}
+function numeric(s,where='坐标'){
+ s=s.trim();
+ check(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s),where+' 需要填写一个数字');
+ let n=Number(s);
+ check(valid(n)&&(n!==0||!/[1-9]/.test(s.split(/e/i)[0])),where+' 超出可用数值范围');
+ return n;
+}
+function verify(p){
+ check(Array.isArray(p)&&p.length>=2&&p.length<=LIMIT,'每条折线需有 2 至 '+LIMIT+' 个点');
+ let sign;
+ p.forEach((a,i)=>{
+  check(Array.isArray(a)&&a.length===2&&a.every(valid),'第 '+(i+1)+' 个点的坐标无效');
+  if(i){
+   let d=Math.sign(a[0]-p[i-1][0]);
+   check(d!==0,'第 '+(i+1)+' 个点与前一点的 X 重复');
+   if(i===1)sign=d;
+   check(d===sign,'第 '+(i+1)+' 个点的 X 折返了，请保持同一方向');
+  }
+ });
+ return p;
+}
+function parseText(s){
+ s=s.trim().replace(/^```[^\n]*\n/,'').replace(/\s*```$/,'').trim();
+ check(s,'请粘贴坐标或打开文件');
+ let rows=s.split(/\r\n?|\n/),p=[];
+ rows.forEach((row,i)=>{
+  row=row.trim();
+  if(!row)return;
+  let parts=row.split(/[,，;；\t]/.test(row)?/[,，;；\t]/:/\s+/).map(v=>v.trim());
+  if(!i&&parts.length===2&&parts.join(',').toLowerCase()==='x,y')return;
+  check(parts.length===2,'第 '+(i+1)+' 行需要两列 X 和 Y');
+  p.push(parts.map((v,j)=>numeric(v,'第 '+(i+1)+' 行的 '+(j?'Y':'X'))));
+ });
+ return verify(p);
+}
+function csv(p){return 'x,y\r\n'+p.map(v=>v.join(',')).join('\r\n')}
+const modes=[
+ ['单点编辑',[19,19,4,19,19],'仅移动当前点，其他点保持原位。'],
+ ['平滑衰减',[19,12,4,12,19],'越靠近当前点，跟随幅度越大，边缘平缓过渡。'],
+ ['线性衰减',[20,12,4,12,20],'每隔一个点，跟随幅度按相同步长减小。'],
+ ['等量联动',[19,6,6,6,19],'半径内的邻点以相同幅度跟随当前点。'],
+ ['区间平移',[19,8,8,8,19],'拖动选区内任一点，整段同步移动。'],
+ ['整线平移',[9,9,9,9,9],'整条折线等量移动，已锁定的点保持原位。'],
+ ['随点平移',[],'直接拖动任意点，近邻等量移动，外圈按余弦平滑过渡。'],
+ ['非对称随点平移',[],'任意点都能作中心，左右两侧的同步与衰减范围独立。']
+];
+const FOLLOW_POINT=6,ASYM_FOLLOW=7;
+const isFollow=mode=>mode===FOLLOW_POINT||mode===ASYM_FOLLOW;
+const followDefaults={inner:2,outer:4};
+const asymDefaults={leftInner:2,leftOuter:4,rightInner:1,rightOuter:3};
+const sliderMax=15;
+const gridDefaults={enabled:false,step:0.5,origin:0,linked:true,lines:true,xOn:false,xStep:1,digits:-1,
+ xOrigin:0,xRule:'nearest',yRule:'nearest',xList:[],yList:[],xKind:'step',yKind:'step',crossGrid:'source'};
+function fresh(p,name){
+ let idx=Math.floor(p.length/2),r=Math.min(4,p.length-1);
+ return {name,p,orig:clone(p),locked:p.map(()=>false),idx,mode:1,dir:0,r,strength:100,lo:idx-r<0?0:idx-r,hi:Math.min(p.length-1,idx+r),fix:true,compare:true,xlabel:'X',ylabel:'Y',grid:{...gridDefaults},followPoint:{...followDefaults},asym:{...asymDefaults},...shapeDefaults(p.length)};
+}
+function demo(){
+ let a=fresh([16,21,19,26,37,43,39,47,62,68,59,46,42,35,40,51,55,71,84,78,64,61,49,44,51,60,58,65,76,72,81].map((y,i)=>[i,y]),'示例折线');
+ a.idx=18;a.lo=14;a.hi=22;return a;
+}
+function restore(s){
+ check(s?.format==='LineWorkbench1','无法识别此项目文件');
+ let a=s.data;
+ verify(a.p);verify(a.orig);
+ check(['name','xlabel','ylabel'].every(k=>typeof a[k]==='string'&&a[k].length<=60),'名称或轴名无效');
+ check(Array.isArray(a.locked)&&a.locked.length===a.p.length&&a.locked.every(x=>typeof x==='boolean'),'锁定信息不完整');
+ a.followPoint={...followDefaults,...a.followPoint};
+ a.asym={...asymDefaults,...a.asym};
+ for(const key of Object.keys(asymDefaults))check(Number.isInteger(a.asym[key])&&a.asym[key]>=0&&a.asym[key]<=LIMIT,'非对称随点平移范围无效');
+ for(let key of ['inner','outer'])check(Number.isInteger(a.followPoint[key])&&a.followPoint[key]>=1&&a.followPoint[key]<=LIMIT,'随点平移范围无效');
+ for(let [k,min,max] of [['idx',0,a.p.length-1],['lo',0,a.p.length-1],['hi',a.lo,a.p.length-1],['mode',0,modes.length-1],['dir',-1,1],['r',1,LIMIT],['strength',0,100]]){
+  check(Number.isInteger(a[k])&&a[k]>=min&&a[k]<=max,'项目参数无效');
+ }
+ check(typeof a.fix==='boolean'&&typeof a.compare==='boolean','项目选项无效');
+ // Older projects only had a local-neighbor switch. Migrate to final snapping of every edited point.
+ const legacyGrid=a.grid?.crossGrid===undefined;
+ a.grid={...gridDefaults,...a.grid};
+ if(legacyGrid)a.grid.linked=true;
+ validateGrid(a.grid);
+ restoreShape(a);
+ return a;
+}
+function project(local=false){
+ const file=book.lines.length===1?{format:'LineWorkbench1',data:D}:{format:'LineWorkbench3',data:book};
+ if(local)file.viewLocks=viewLocks;
+ return JSON.stringify(file)
+}
+let D,book,storageFailed=false;
+let undo=[],redo=[],tool='edit',drag=null,view,geom,hover=-1,toastTimer,saveTimer;
+const last=()=>D.p.length-1,order=()=>Math.sign(D.p[last()][0]-D.p[0][0]);
+function weights(a){
+ const {idx,mode,lo,hi,dir,r,strength}=a;
+ const w=new Float64Array(a.p.length);
+ if(a.locked[idx])return w;
+ w[idx]=1;
+ if(!mode)return w;
+ if(isFollow(mode)){
+  for(const side of [-1,1]){
+   const key=side*(a.p.at(-1)[0]-a.p[0][0])<0?'left':'right';
+   const inner=mode===ASYM_FOLLOW?a.asym[key+'Inner']:a.followPoint.inner;
+   const outer=mode===ASYM_FOLLOW?a.asym[key+'Outer']:a.followPoint.outer;
+   for(let distance=1;distance<=inner+outer;distance++){
+    const i=idx+side*distance;
+    if(i<0||i>=w.length||a.locked[i])break;
+    w[i]=distance<=inner?1:falloffs.cosine[1]((distance-inner)/(outer+1))
+   }
+  }
+ }else if(mode===4||mode===5){
+  for(let j=0;j<w.length;j++)if(!a.locked[j]&&(mode===5||(j>=lo&&j<=hi)))w[j]=1;
+  if(mode===4)addFades(a,w);
+ }else{
+  for(const step of [-1,1]){
+   if(dir&&dir!==step)continue;
+   for(let j=1;j<=r;j++){
+    let k=idx+step*j;
+    if(k<0||k>=w.length||a.locked[k])break;
+    let t=j/(r+1);
+    w[k]=strength/100*(mode===1?(1+Math.cos(Math.PI*t))/2:mode===2?1-t:1);
+   }
+  }
+ }
+ return w;
+}
+function validateGrid(g){
+ check(['enabled','linked','lines','xOn'].every(k=>typeof g[k]==='boolean'),'吸附设置无效');
+ check(valid(g.origin)&&valid(g.step)&&g.step>0&&valid(g.xStep)&&g.xStep>0,'网格步长必须大于 0');
+ check(Number.isInteger(g.digits)&&g.digits>=-1&&g.digits<=10,'小数位数无效');
+ check(valid(g.xOrigin)&&['source','own','off'].includes(g.crossGrid),'吸附参数无效');
+ for(let axis of ['x','y']){
+  let list=g[axis+'List'],kind=g[axis+'Kind'];
+  check(['nearest','floor','ceil'].includes(g[axis+'Rule'])&&['step','list'].includes(kind),'吸附方式无效');
+  check(Array.isArray(list)&&list.length<=50000&&list.every((v,i)=>valid(v)&&(!i||v>list[i-1])),'吸附值列表无效');
+  check(kind!=='list'||list.length>0,axis.toUpperCase()+' 轴至少需要一个吸附值')
+ }
+}
+function displayY(y,precision=9){return D.grid.digits<0?fmt(y,precision):y.toFixed(D.grid.digits)}
+function moved(p,w,idx,x,y){
+ let dx=x-p[idx][0],dy=y-p[idx][1];
+ let out=p.map((v,i)=>{
+  if(!w[i])return v;
+  if(i===idx)return [x,y];
+  let yy=dy?round(v[1]+dy*w[i]):v[1];
+  return [dx?round(v[0]+dx*w[i]):v[0],yy]
+ });
+ if(Math.sign(out[1][0]-out[0][0])!==Math.sign(p[1][0]-p[0][0]))throw Error('X 不能越过相邻点');
+ return verify(out);
+}
+function same(p,q){return p.length===q.length&&p.every(([x,y],i)=>x===q[i][0]&&y===q[i][1])}
+function notify(msg){clearTimeout(toastTimer);$('toast').textContent=msg;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,2750)}
+function save(){
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(()=>{
+  if(drag)return;
+  try{localStorage.setItem(KEY,project(true));storageFailed=false;$('save').innerHTML=icon('saved',15)+'已保存到本地'}
+  catch{if(!storageFailed)notify('浏览器无法保存，请导出项目 JSON 备份');storageFailed=true;$('save').textContent='请导出项目保存'}
+ },250);
+}
+// Route every edit through change() or commit(). Leave proposed coordinates unquantized.
+// Preserve is for importing/restoring exact data and managing lines, never for coordinate edits.
+function commit(before,fit=false,options={}){
+ const result=finalizeEdit(before,book,options);
+ useBook(result.next);
+ if(options.follow&&result.changed===0&&options.skipEmpty){update();return}
+ if(result.message)notify(result.message);
+ undo.push(before);
+ let sum=0;
+ for(let i=undo.length-1;i>=0;i--){
+  sum+=undo[i].lines.reduce((s,l)=>s+l.p.length+l.orig.length,0);
+  if((sum>800000&&i<undo.length-1)||undo.length-i>80){undo.splice(0,i+1);break}
+ }
+ redo=[];
+ if(!fit&&view){
+  const [a,b,c,d]=view,inFrame=([x,y])=>(viewLocks.x||x>=a&&x<=b)&&(viewLocks.y||y>=c&&y<=d);
+  const inside=b=>b.lines.every(l=>!l.visible||l.p.every(inFrame));
+  if(inside(before)&&!inside(book))fit=true;
+ }
+ if(fit)view=null;
+ update(true);save()
+}
+function change(fn,fit=false,follow=false,options={}){
+ const before=clone(book);
+ try{fn();commit(before,fit,{...options,follow})}catch(e){useBook(before);update();throw e}
+}
+function historyStep(back){
+ let a=back?undo:redo;if(!a.length||drag)return;
+ (back?redo:undo).push(book);useBook(a.pop());view=null;tool='edit';hover=-1;update(true);save()
+}
+
+// One coordinate finalizer for edits, drag previews, and explicit realignment.
+// All geometric operations, including propagation, work on the unquantized points.
+function lowerBound(sorted,v){
+ let lo=0,hi=sorted.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(sorted[mid]<v)lo=mid+1;else hi=mid}
+ return lo
+}
+function gridValue(k,step,origin){
+ const places=v=>{const [s,e]=String(v).split('e');return Math.max(0,(s.split('.')[1]||'').length-Number(e||0))};
+ const n=Math.max(places(step),places(origin)),m=10**n;
+ if(n<=15&&Math.max(Math.abs(k*step*m),Math.abs(origin*m))<Number.MAX_SAFE_INTEGER/2)
+  return (Math.round(step*m)*k+Math.round(origin*m))/m;
+ const value=k*step+origin;
+ return n<=100&&Math.abs(value)<1e21?Number(value.toFixed(n)):round(value)
+}
+function axisRule(g,axis){
+ const x=axis==='x';
+ return {on:x?g.xOn:g.enabled,step:x?g.xStep:g.step,origin:x?g.xOrigin:g.origin,
+  list:g[axis+'Kind']==='list'?g[axis+'List']:null,rule:g[axis+'Rule']}
+}
+function alignValue(v,{step,origin,list,rule}){
+ if(list){
+  const j=lowerBound(list,v);
+  if(!j)return list[0];
+  if(j===list.length)return list.at(-1);
+  const a=list[j-1],b=list[j];
+  const eps=4*Number.EPSILON*Math.max(Math.abs(v),Math.abs(a),Math.abs(b));
+  if(v===b||Math.abs(v-b)<=Math.min(eps,(b-a)/4))return b;
+  if(Math.abs(v-a)<=Math.min(eps,(b-a)/4))return a;
+  return rule==='ceil'?b:rule==='floor'?a:v-a<b-v-eps?a:b
+ }
+ const pos=(v-origin)/step,nearest=Math.round(pos);
+ check(Number.isSafeInteger(nearest),'网格步长过小，无法准确区分相邻网格，请增大步长');
+ const eps=Math.min(1e-7,Number.EPSILON*4*Math.max(1,Math.abs(pos),Math.abs(v/step),Math.abs(origin/step)));
+ const k=Math.abs(pos-nearest)<=eps?nearest:rule==='floor'?Math.floor(pos):rule==='ceil'?Math.ceil(pos):
+  Math.sign(pos)*Math.floor(Math.abs(pos)+.5+eps);
+ return gridValue(k,step,origin)
+}
+function gridLabel(g,axis){
+ const a=axisRule(g,axis);
+ return axis.toUpperCase()+' '+(a.list?a.list.length+' 档':a.step)
+}
+function finalizeEdit(before,raw,{preserve=false,bypass=false,follow=false,force=null,grid=null}={}){
+ capacity(raw.lines);
+ if(preserve)return {next:raw,changed:0};
+ const next={active:raw.active,lines:raw.lines.map(l=>({...l}))};
+ const source=next.lines[next.active],settings=grid||source.grid;
+ if(follow)propagate(before,next);
+ let changed=0,adjusted=0,linesChanged=0,otherPoints=0;
+ for(const [li,l] of next.lines.entries()){
+  const prior=before.lines[li],active=li===next.active;
+  if(!prior)continue;
+  const policy=active||settings.crossGrid!=='own'?settings:l.grid;
+  const doSnap=!bypass&&(active||settings.crossGrid!=='off');
+  const xRule=axisRule(policy,'x'),yRule=axisRule(policy,'y');
+  const old=prior.p,resized=l.p.length!==old.length;
+  // Match by the ordered X key on insertion/deletion, so later rows don't shift onto a grid.
+  const byX=resized?new Map(old.map(v=>[v[0],v])):null;
+  let out=null,count=0;
+  for(let i=0;i<l.p.length;i++){
+   const v=l.p[i],prev=resized?byX.get(v[0]):old[i];
+   const request=force&&active&&i>=force.lo&&i<=force.hi;
+   const editX=request?force.x:!prev||v[0]!==prev[0],editY=request?force.y:!prev||v[1]!==prev[1];
+   if(!editX&&!editY)continue;
+   let [x,y]=v;
+   if(doSnap&&!l.locked[i]&&(request||!prev||!active||policy.linked||l.idx===i)){
+    if(editX&&xRule.on)x=alignValue(x,xRule);
+    if(editY&&yRule.on)y=alignValue(y,yRule)
+   }
+   if(x!==v[0]||y!==v[1]){
+    if(!out)out=l.p.slice();
+    out[i]=[x,y];adjusted++
+   }
+   if(!prev||x!==prev[0]||y!==prev[1])count++
+  }
+  if(out)l.p=out;
+  if(active||count||resized){
+   try{
+    verify(l.p);
+    check(Math.sign(l.p[1][0]-l.p[0][0])===Math.sign(old[1][0]-old[0][0]),'X 不能越过相邻点')
+   }catch(e){
+    throw Error('「'+l.name+'」'+e.message+(out&&xRule.on?'。请减小 X 步长或调整吸附值。':''))
+   }
+  }
+  if(!active&&count){linesChanged++;otherPoints+=count}
+  changed+=count
+ }
+ let message='';
+ if(follow&&linesChanged)message='联动更新 '+linesChanged+' 条折线，共 '+otherPoints+' 个点';
+ if(adjusted&&!changed)message='吸附后坐标不变，可减小步长';
+ return {next,changed,adjusted,message}
+}
+function previewEdit(points,snapshot=book,opts={}){
+ const raw={...book,lines:book.lines.map((l,i)=>i===book.active?{...l,p:points}:l)};
+ return finalizeEdit(snapshot,raw,opts).next
+}
+
+// Locks are workspace display settings, outside the book and its undo stack.
+const viewLocks={x:null,y:null};
+function restoreViewLocks(saved){
+ for(const axis of ['x','y']){
+  const pair=saved?.[axis];
+  if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)&&pair[1]>pair[0]&&Number.isFinite(pair[1]-pair[0]))viewLocks[axis]=pair
+ }
+}
+function applyViewLocks(next){
+ for(const [axis,i] of [['x',0],['y',2]])if(viewLocks[axis]){
+  [next[i],next[i+1]]=viewLocks[axis]
+ }
+ return next
+}
+function renderViewLocks(){
+ for(const axis of ['x','y']){
+  const name=axis.toUpperCase(),button=$('lockView'+name),pair=viewLocks[axis];
+  if(button.getAttribute('aria-pressed')!==String(!!pair))button.innerHTML=icon(pair?'lock':'unlock',14)+name;
+  button.classList.toggle('on',!!pair);
+  button.setAttribute('aria-pressed',!!pair);
+  button.title=(pair?'解锁':'锁定')+name+' 轴显示范围'+(pair?' · '+pair.join(' 至 '):'')
+ }
+ const fixed=!!(viewLocks.x&&viewLocks.y);
+ if(fixed&&['pan','box'].includes(tool))tool='edit';
+ for(const button of [$('zoomBox'),$('plus'),$('minus'),document.querySelector('[data-tool="pan"]')])button.disabled=fixed;
+ $('zoomBox').title=fixed?'请先解除至少一个轴的显示锁定':'框选放大 (Z)';
+ $('fit').title='复位未锁定的坐标轴 (F)'
+}
+function changeViewLock(axis){
+ if(drag)return;
+ const i=axis==='x'?0:2;
+ viewLocks[axis]=viewLocks[axis]?null:view.slice(i,i+2);
+ update();save();
+ notify(axis.toUpperCase()+' 轴显示范围已'+(viewLocks[axis]?'锁定':'解锁'))
+}
+$('lockViewX').onclick=()=>changeViewLock('x');
+$('lockViewY').onclick=()=>changeViewLock('y');
+function zoomBounds(x,y){
+ const {g,x:x0,y:y0}=drag;
+ const left=viewLocks.x?g.L:clamp(Math.min(x0,x),g.L,g.R);
+ const right=viewLocks.x?g.R:clamp(Math.max(x0,x),g.L,g.R);
+ const top=viewLocks.y?g.T:clamp(Math.min(y0,y),g.T,g.B);
+ const bottom=viewLocks.y?g.B:clamp(Math.max(y0,y),g.T,g.B);
+ const next=applyViewLocks([g.ux(left),g.ux(right),g.uy(bottom),g.uy(top)]);
+ const valid=right-left>=5&&bottom-top>=5&&[0,2].every(i=>next[i+1]-next[i]>Math.max(Math.abs(next[i]),Math.abs(next[i+1]))*Number.EPSILON*16);
+ return {left,right,top,bottom,next,valid}
+}
+function showZoomBounds(x,y){
+ const box=drag.box=zoomBounds(x,y),{left,right,top,bottom,next}=box;
+ let rect=$('zoomPreview');
+ if(!rect){
+  rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.id='zoomPreview';
+  rect.setAttribute('fill','#325fee');rect.setAttribute('fill-opacity','.15');
+  rect.setAttribute('stroke','#325fee');rect.setAttribute('stroke-dasharray','5 3');rect.setAttribute('stroke-width','1.6');
+  plot.append(rect)
+ }
+ for(const [key,value] of Object.entries({x:left,y:top,width:right-left,height:bottom-top}))rect.setAttribute(key,value);
+ $('tip').textContent='X '+fmt(next[0])+' 至 '+fmt(next[1])+'　Y '+fmt(next[2])+' 至 '+fmt(next[3])+'　·　Esc 取消'
+}
+// Both axes use a low-to-high horizontal coordinate. The Y rail is rotated upwards.
+function axisRail(axis,g,full){
+ const i=axis==='x'?0:2,vertical=i===2;
+ const length=vertical?g.B-g.T:g.R-g.L;
+ const x=vertical?g.W-(g.W<500?16:21):g.L,y=vertical?g.B:g.B+41;
+ const span=full[i+1]-full[i],pad=.05*span;
+ const frozen=drag?.rail?.axis===axis?drag.rail:null;
+ const min=frozen?.min??Math.min(full[i]-pad,view[i]);
+ const max=frozen?.max??Math.max(full[i+1]+pad,view[i+1]);
+ // Reserve enough room for both grips and a draggable center even at high zoom.
+ const grip=length<120?10:13,room=2*grip+Math.min(19,length*.18);
+ const scale=(length-2*grip)/(max-min);
+ const project=v=>grip+clamp((v-min)*scale,0,length-2*grip);
+ const low=project(view[i]),high=project(view[i+1]);
+ const size=Math.min(length,Math.max(room,high-low+2*grip));
+ const lo=clamp((low+high-size)/2,0,length-size),hi=lo+size;
+ return {axis,i,x,y,length,grip,lo,hi,min,max,span,scale,vertical,project}
+}
+function axisOverview(r,full){
+ const {length,vertical,project}=r,n=Math.ceil(length);
+ if(vertical){
+  const bins=new Uint32Array(Math.ceil(n/4));
+  for(const p of D.p)bins[Math.min(bins.length-1,Math.floor(project(p[1])/4))]++;
+  const peak=bins.reduce((a,b)=>Math.max(a,b),1);
+  let d='';
+  bins.forEach((b,i)=>{if(b)d+='M'+(4*i+1)+' 7v-'+(2+12*Math.sqrt(b/peak)).toFixed(1)});
+  return '<path d="'+d+'" fill="none" stroke="#7898da" stroke-width="2.7" stroke-linecap="round"/>'
+ }
+ const points=[];
+ const add=([x,y])=>points.push(project(x).toFixed(1)+','+(8-16*(y-full[2])/(full[3]-full[2])).toFixed(1));
+ // Keep narrow peaks visible in the overview even with many samples per pixel.
+ if(D.p.length<=2*n)D.p.forEach(add);
+ else{
+  add(D.p[0]);
+  for(let j=0;j<D.p.length;){
+   const column=Math.floor(project(D.p[j][0]));
+   let low=j,high=j;
+   do{
+    if(D.p[j][1]<D.p[low][1])low=j;
+    if(D.p[j][1]>D.p[high][1])high=j;
+    j++
+   }while(j<D.p.length&&Math.floor(project(D.p[j][0]))===column);
+   add(D.p[Math.min(low,high)]);
+   if(low!==high)add(D.p[Math.max(low,high)])
+  }
+  add(D.p.at(-1))
+ }
+ return '<polyline points="'+points.join(' ')+'" fill="none" stroke="#638be6" stroke-width="1.6" stroke-linejoin="round"/>'
+}
+function renderRail(r,full){
+ const {x,y,vertical,length,axis,lo,hi,grip,i}=r;
+ const color=viewLocks[axis]?'#8796af':drag?.rail?.axis===axis?'#1747d6':'#426eee';
+ const title=axis.toUpperCase()+' 轴　'+fmt(view[i],9)+' 至 '+fmt(view[i+1],9)+(viewLocks[axis]?'　显示范围已锁定':'　拖两端缩放，拖中间平移，双击复位');
+ let s='<g data-axis="'+axis+'" transform="translate('+x+' '+y+')'+(vertical?' rotate(-90)':'')+'"><title>'+title+'</title>';
+ s+='<rect x="0" y="-11" width="'+length+'" height="22" rx="5" fill="#eff3fa" stroke="#dce4f1"/>';
+ s+=axisOverview(r,full);
+ const mark=r.project(D.p[D.idx][vertical?1:0]);
+ s+='<path d="M'+mark+' -9v18" stroke="#2249ac" opacity=".65"/><path d="M'+(mark-4)+' -10h8l-4 5z" fill="#2249ac"/>';
+ for(const [start,w] of [[0,lo],[hi,length-hi]])if(w>0)s+='<rect x="'+start+'" y="-11" width="'+w+'" height="22" fill="#e6edf8" opacity=".67" rx="3"/>';
+ s+='<rect data-part="window" x="'+lo+'" y="-11" width="'+(hi-lo)+'" height="22" rx="5" fill="#548aff" fill-opacity=".1" stroke="'+color+'" stroke-width="1.6"/>';
+ for(const [pos,part] of [[lo,'min'],[hi-grip,'max']]){
+  const mid=pos+grip/2;
+  s+='<g data-part="'+part+'"><rect x="'+pos+'" y="-12" width="'+grip+'" height="24" fill="'+color+'" rx="4"/><path d="M'+(mid-1.6)+' -4v8M'+(mid+1.6)+' -4v8" stroke="white" stroke-width="1.4" stroke-linecap="round"/></g>'
+ }
+ return s+'</g>'
+}
+function railHit(x,y){
+ for(const rail of geom.rails){
+  const {vertical,lo,hi,grip,length}=rail;
+  const pos=vertical?rail.y-y:x-rail.x,cross=vertical?x-rail.x:y-rail.y;
+  if(Math.abs(cross)>15||pos< -5||pos>length+5)continue;
+  const part=pos<lo-4||pos>hi+4?'jump':pos<=lo+grip+2?'min':pos>=hi-grip-2?'max':'window';
+  return {rail,part,pos}
+ }
+}
+function setAxisView(i,lo,hi){
+ const tol=Math.max(Math.abs(lo),Math.abs(hi))*Number.EPSILON*16;
+ if(!Number.isFinite(hi-lo)||hi-lo<=tol)return;
+ view[i]=lo;view[i+1]=hi;hover=-1;draw()
+}
+function moveRail(x,y){
+ const {rail:r,start,part}=drag;
+ const {vertical,i,min,max,span,scale}=r;
+ const delta=(vertical?drag.y-y:x-drag.x)/scale;
+ const a=start[i],b=start[i+1],width=b-a;
+ const smallest=Math.min(width,Math.max(span*.0001,Math.max(Math.abs(a),Math.abs(b))*Number.EPSILON*32));
+ let lo=a,hi=b;
+ if(part==='min')lo=clamp(a+delta,min,b-smallest);
+ else if(part==='max')hi=clamp(b+delta,a+smallest,max);
+ else{
+  const left=part==='jump'?min+((vertical?r.y-y:x-r.x)-r.grip)/scale-width/2:a+delta;
+  lo=clamp(left,min,max-width);hi=lo+width
+ }
+ setAxisView(i,lo,hi);
+ plot.style.cursor=part==='window'||part==='jump'?'grabbing':vertical?'ns-resize':'ew-resize';
+ $('tip').textContent=(vertical?'Y':'X')+' 轴　'+fmt(view[i],10)+' 至 '+fmt(view[i+1],10)+'　·　Esc 取消'
+}
+function wheelRail(hit,e){
+ const {rail:r,pos}=hit,{i,span}=r,a=view[i],b=view[i+1];
+ const factor=(e.deltaY||e.deltaX)>0?1.16:1/1.16;
+ const width=clamp((b-a)*factor,Math.min(span*.0001,b-a),Math.max(span*5,b-a));
+ const pivot=clamp((pos-r.project(a))/((b-a)*r.scale),0,1);
+ const left=a+(b-a-width)*pivot;
+ setAxisView(i,left,left+width)
+}
+
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function fmt(v,n=7){return String(Number(v.toPrecision(n)))}
+function stepFor(span,n){
+ let rough=span/n,base=10**Math.floor(Math.log10(rough));
+ return [1,2,2.5,5,10].find(t=>t*base>=rough*.999999)*base;
+}
+function extent(){
+ let xmin=Infinity,ymin=Infinity,xmax=-Infinity,ymax=-Infinity;
+ for(let l of book.lines)if(l.visible)for(let p of D.compare?[l.p,l.orig]:[l.p])for(let [x,y] of p){
+  xmin=Math.min(x,xmin);xmax=Math.max(x,xmax);ymin=Math.min(y,ymin);ymax=Math.max(y,ymax)
+ }
+ let dy=ymax-ymin||Math.abs(ymin)*.3||2;
+ let h=stepFor(dy,6);
+ let a=Math.floor((ymin-dy*.10)/h)*h,b=Math.ceil((ymax+dy*.13)/h)*h;
+ return [xmin,xmax,a,b]
+}
+function zoom(k,u=.5,v=.5,yOnly=false){
+ const [a,b,c,d]=view;
+ let full=extent(),f=(b-a)/(full[1]-full[0]),fy=(d-c)/(full[3]-full[2]);
+ const dx=yOnly?0:(b-a)*(1-clamp(k,.0001/f,5/f)),dy=(d-c)*(1-clamp(k,.0001/fy,5/fy));
+ if(a+dx*u>=b-dx*(1-u)||c+dy*v>=d-dy*(1-v))return;
+ view=[a+dx*u,b-dx*(1-u),c+dy*v,d-dy*(1-v)];hover=-1;draw()
+}
+function ticks(a,b,n){
+ const step=stepFor(b-a,n),res=[],base=Math.ceil(a/step-1e-8);
+ for(let i=0;i<n+3;i++){
+  let x=(base+i)*step;
+  if(x>b+step*1e-8)break;
+  res.push(x)
+ }
+ let digits=clamp(Math.ceil(Math.log10(Math.max(Math.abs(a),Math.abs(b))/step))+3,6,17);
+ return res.map(t=>[t,fmt(t,digits)])
+}
+function draw(clean=false){
+ let svg=$('plot'),W=Math.max(290,svg.clientWidth),H=Math.max(180,svg.clientHeight);
+ view=applyViewLocks(view||extent());
+ const [a,b,c,d]=view;
+ let yt=ticks(c,d,Math.max(3,Math.floor(H/52))),L=Math.min(W*.27,Math.max(W<500?35:56,Math.max(...yt.map(t=>t[1].length))*7+18));
+ const floating=!clean&&isFollow(D.mode);
+ const handles=[];
+ let R=W-(clean?(W<500?23:44):W<500?40:54),T=floating?70:!clean&&D.mode===4?46:32,B=H-(clean?44:69);
+ const X=x=>L+(R-L)*((x-a)/(b-a)),Y=y=>B-(B-T)*((y-c)/(d-c));
+ const ux=x=>a+(x-L)/(R-L)*(b-a),uy=y=>c+(B-y)/(B-T)*(d-c);
+ const num=v=>clamp(v,-1e6,1e6).toFixed(3);
+ let s='<defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#507bff" stop-opacity=".17"/><stop offset="1" stop-color="#507bff" stop-opacity=".015"/></linearGradient><clipPath id="frame"><rect x="'+(L-7)+'" y="'+(T-6)+'" width="'+(R-L+14)+'" height="'+(B-T+12)+'"/></clipPath></defs>';
+ s+='<rect width="100%" height="100%" fill="white"/><g fill="#768399" font-size="12" font-family="Segoe UI, Microsoft YaHei, sans-serif">';
+ const line=(x,y,u,v,col='#e6ebf3',extra='')=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+col+'" '+extra+'/>';
+ const txt=(x,y,t,anchor='middle',ex='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" '+ex+'>'+esc(t)+'</text>';
+ const dot=(x,y,r,fill,stroke='none',sw=2)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+ if(!clean&&D.grid.lines){
+  const guides=(low,high,step,base,size,fn)=>{
+   const stride=Math.max(1,Math.ceil(9*(high-low)/(size*step)));
+   const unit=stride*step,start=Math.ceil((low-base)/unit-1e-10);
+   if(!Number.isSafeInteger(start)||!Number.isFinite(unit))return;
+   for(let i=0;i<size/9+2;i++){
+    let val=(start+i)*unit+base;if(val>high)break;
+    if(val>=low)s+=fn(val)
+   }
+  };
+  function drawGuides(axis,low,high,size,fn){
+   const r=axisRule(D.grid,axis);
+   if(!r.on)return;
+   if(!r.list)return guides(low,high,r.step,r.origin,size,fn);
+   let prev=-Infinity;
+   for(let v of r.list)if(v>=low&&v<=high&&(v-prev)*size/(high-low)>=8){s+=fn(v);prev=v}
+  }
+  drawGuides('y',c,d,B-T,y=>line(L,Y(y),R,Y(y),'#edf1fc'));
+  drawGuides('x',a,b,R-L,x=>line(X(x),T,X(x),B,'#eef3ff'))
+ }
+ for(let [y,t] of yt)s+=line(L,Y(y),R,Y(y))+txt(L-13,Y(y)+4,t,'end');
+ let xt=ticks(a,b,Math.max(2,Math.floor((R-L)/60)));
+ if(xt.length>1&&xt.some(t=>t[1].length*7+10>(R-L)/(xt.length-1)))xt=ticks(a,b,Math.max(2,Math.floor((R-L)/125)));
+ for(let [x,t] of xt)s+=line(X(x),T,X(x),B,'#e9edf5','stroke-dasharray="4 4"')+txt(clamp(X(x),t.length*3.5+3,W-t.length*3.5-3),B+21,t);
+ s+=line(L,T,L,B,'#c8d0dd')+line(L,B,R,B,'#c8d0dd');
+ s+=txt(L,16,D.ylabel,'start','fill="#56647a" font-weight="600"')+txt(R+8,H-5,D.xlabel,'end','fill="#56647a" font-weight="600"');
+ const previewCenter=floating&&hover>=0&&tool==='edit'&&!drag&&hover!==D.idx;
+ const focus=previewCenter?{...D,idx:hover}:D;
+ let w=weights(focus),idx=focus.idx,sel=D.p[idx],cx=X(sel[0]),cy=Y(sel[1]),blue=D.color;
+ const points=p=>p.map(([x,y])=>num(X(x))+','+num(Y(y))).join(' ');
+ const ghost=!clean&&drag?.kind==='edit'&&D.smooth.auto&&D.smooth.power&&drag.raw&&!same(drag.raw,D.p);
+ const path=points(ghost?drag.raw:D.p);
+ s+='<g clip-path="url(#frame)">';
+ let first=w.findIndex(v=>v>0),end=w.findLastIndex(v=>v>0);
+ const loCore=floating?w.indexOf(1):D.lo,hiCore=floating?w.lastIndexOf(1):D.hi;
+ if(!clean&&(D.mode===4||floating)&&first>=0){
+  for(let [lo,hi,rev] of [[first,loCore,false],[hiCore,end,true]]){
+   if(hi<=lo)continue;
+   if(order()<0)[lo,hi]=[hi,lo];
+   const x0=X(D.p[lo][0]),x1=X(D.p[hi][0]);
+   if(x1<L||x0>R||x1<=x0)continue;
+   const id=rev?'fadeOut':'fadeIn';
+   let stops='';
+   for(let j=0;j<=16;j++){
+    let i=lo+Math.round((hi-lo)*j/16);
+    stops+='<stop offset="'+((X(D.p[i][0])-x0)/(x1-x0))+'" stop-color="#416bff" stop-opacity="'+(.016+.104*w[i])+'"/>'
+   }
+   s+='<defs><linearGradient id="'+id+'">'+stops+'</linearGradient></defs><rect x="'+x0+'" width="'+(x1-x0)+'" y="'+T+'" height="'+(B-T)+'" fill="url(#'+id+')"/>';
+  }
+ }
+ if(!clean&&((first>=0&&end>first)||D.mode===4||drag?.kind==='select')){
+  let i=D.mode===4||floating?loCore:first,j=D.mode===4||floating?hiCore:end;
+  let l=clamp(X(D.p[i][0]),L,R),r=clamp(X(D.p[j][0]),L,R);
+  if(l>r)[l,r]=[r,l];
+  if(r>l)s+='<rect x="'+l+'" width="'+(r-l)+'" y="'+T+'" height="'+(B-T)+'" fill="#416bff" opacity="'+(D.mode===4||floating?'.12':'.06')+'"/>'+[l,r].map(x=>line(x,T,x,B,'#91abff','stroke-dasharray="4 4"')).join('');
+ }
+ const shown=book.lines.filter(l=>l.visible);
+ if(shown.length===1){
+  s=s.replaceAll('#507bff',D.color);
+  s+='<polygon points="'+num(X(D.p[0][0]))+','+B+' '+path+' '+num(X(D.p[last()][0]))+','+B+'" fill="url(#fill)"/>';
+ }
+ for(let l of shown)if(D.compare&&!same(l.orig,l.p))s+='<polyline fill="none" stroke="'+(shown.length===1?'#94a2ba':l.color)+'" opacity=".56" stroke-width="1.8" stroke-dasharray="6 5" points="'+points(l.orig)+'"/>';
+ for(let l of shown)if(l!==D){
+  s+='<polyline fill="none" stroke="'+l.color+'" opacity="'+(clean?1:.84)+'" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+(clean?2.6:2.1)+'" points="'+points(l.p)+'"/>';
+  if(l.p.length<120)for(let [x,y] of l.p)if(x>=a&&x<=b&&y>=c&&y<=d)s+=dot(X(x),Y(y),clean?3.9:2.6,'white',l.color,clean?2:1.6)
+ }
+ if(!clean)s+=line(cx,T,cx,B,blue,'opacity=".6" stroke-dasharray="4 4"');
+ if(!clean&&D.grid.enabled)s+=line(L,cy,R,cy,blue,'opacity=".6" stroke-dasharray="4 4"');
+ if(!clean&&drag?.kind==='edit'&&!same(drag.before.p,D.p))s+='<polyline points="'+points(drag.before.p)+'" fill="none" stroke="#667799" opacity=".62" stroke-width="1.6" stroke-dasharray="3 4"/>';
+ s+='<polyline fill="none" stroke="'+blue+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="'+path+'"/>';
+ let dense=D.p.length>1500&&D.p.reduce((count,[x])=>count+(x>=a&&x<=b),0)>1500;
+ let previous=-100;
+ D.p.forEach(([x,y],i)=>{
+  x=X(x);y=Y(y);if(x<L-5||x>R+5||y<T-5||y>B+5)return;
+  if(!clean&&(i===idx||i===hover))return;
+  if((dense||Math.abs(x-previous)<9)&&(clean||!D.locked[i]))return;
+  previous=x;
+  if(!clean&&D.locked[i])s+='<rect x="'+(x-4)+'" y="'+(y-4)+'" width="8" height="8" rx="2" fill="#df922b" stroke="white"/>';
+  else if(!clean&&(D.mode===4||floating)&&w[i]>0&&w[i]<1)s+=dot(x,y,3.9,blue,blue,1.5)+'<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="white" fill-opacity="'+(1-w[i])+'"/>';
+  else s+=dot(x,y,3.9,!clean&&w[i]?blue:'white',blue,2);
+ });
+ const preview=!clean&&smoothHover&&!$('smoothOnce').disabled;
+ if(preview||ghost){
+  let next;
+  try{next=ghost?D.p:previewEdit(smoothPoints(D.p,D,false,w),book,{follow:true}).lines[book.active].p}catch{next=D.p}
+  s+='<polyline stroke="#008b76" fill="none" stroke-width="2.5" stroke-dasharray="6 4" points="'+points(next)+'"/>';
+  if(next.length<250)next.forEach(([x,y],i)=>{if(y!==(ghost?drag.raw:D.p)[i][1])s+=dot(X(x),Y(y),3.5,'white','#008b76')})
+ }
+ s+='</g>';
+ if(!clean){
+  if(floating&&first>=0){
+   const level=34;
+   const strip=[];
+   for(const [lo,hi] of [[first,loCore],[loCore,hiCore],[hiCore,end]]){
+    const steps=Math.max(1,Math.min(hi-lo,100));
+    for(let j=0;j<=steps;j++){
+     const i=lo+Math.round((hi-lo)*j/steps);
+     strip.push(clamp(X(D.p[i][0]),L,R)+','+(T-11-w[i]*23))
+    }
+   }
+   const x1=clamp(X(D.p[first][0]),L,R),x2=clamp(X(D.p[end][0]),L,R);
+   if(x2!==x1)s+='<g id="followPreview" pointer-events="none"><polygon points="'+x1+','+T+' '+strip.join(' ')+' '+x2+','+T+'" fill="#e0e9ff"/><polyline fill="none" stroke="#7498fa" stroke-width="1.8" points="'+strip.join(' ')+'"/>'+line(clamp(X(D.p[loCore][0]),L,R),T-level,clamp(X(D.p[hiCore][0]),L,R),T-level,'#325fee','stroke-width="3" stroke-linecap="round"')+(cx>=L&&cx<=R?dot(cx,T-level,4,'#325fee','white',1.5):'')+'</g>';
+   if(tool==='edit'){
+    // Separate the two rows even when a side has zero width.
+    for(const inner of [true,false]){
+     let left=inner?loCore:first,right=inner?hiCore:end;
+     if(order()<0)[left,right]=[right,left];
+     const l=X(D.p[left][0]),r=X(D.p[right][0]),y=T-(inner?34:11);
+     for(const dir of [-1,1]){
+      const i=dir<0?left:right,anchor=dir<0?l:r;
+      if(anchor<L-1||anchor>R+1)continue;
+      const x=anchor+dir*Math.max(0,(26-(r-l))/2);
+      const key=(dir<0?'left':'right')+(inner?'Inner':'Outer');
+      const color=inner?'#325fee':'#008575';
+      const active=drag?.handle&&(D.mode===FOLLOW_POINT?drag.handle.inner===inner:drag.handle.key===key);
+      if(!previewCenter)handles.push({key,dir:dir*order(),inner,x,y,i});
+      const jointY=T-11-23*w[i];
+      s+=line(anchor,jointY,x,y,color,'stroke-width="1.5"');
+      if(!inner)s+=line(anchor,T,anchor,B,color,'stroke-dasharray="3 5" opacity=".36"');
+      if(active)s+=line(anchor,T,anchor,B,color,'stroke-width="1.6"');
+      s+='<g data-handle="'+key+'" transform="translate('+x+' '+y+')" opacity="'+(previewCenter?'.6':'1')+'"><title>'+followLabel(key)+' · 拖动调整</title>';
+      if(active)s+=dot(0,0,11,color+'33');
+      s+=(inner?'<rect x="-8" y="-8" width="16" height="16" rx="4"':'<rect x="-7" y="-7" width="14" height="14" rx="3" transform="rotate(45)"')+' fill="'+color+'" stroke="white" stroke-width="1.5"/><path d="M-1.6 -3v6M1.6 -3v6" stroke="white" stroke-linecap="round" stroke-width="1.4"/></g>'
+     }
+    }
+   }
+  }
+  if(D.mode===4){
+   const y=T-13,x1=X(D.p[D.lo][0]),x2=X(D.p[D.hi][0]);
+   if(x1<=R&&x2>=L){
+    const l=clamp(x1,L,R),r=clamp(x2,L,R);
+    s+=line(l,y,r,y,'#557bff','stroke-width="3"');
+    for(let [lo,hi,side] of [[first,D.lo,'left'],[D.hi,end,'right']]){
+     if(lo<0||hi<=lo)continue;
+     let pts=[];
+     for(let j=0;j<=Math.min(100,hi-lo);j++){
+      let i=lo+Math.round((hi-lo)*j/Math.min(100,hi-lo));
+      pts.push(clamp(X(D.p[i][0]),L,R)+','+(y+(1-w[i])*11))
+     }
+     s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#829ef6" stroke-width="2"/>';
+    }
+    for(let x of [x1,x2])if(x>=L&&x<=R)s+='<rect x="'+(x-6)+'" y="'+(y-9)+'" width="12" height="18" fill="#325fee" rx="4"/>'+line(x,y-4,x,y+4,'white','stroke-width="1.5"');
+    const tag=(D.lo+1)+' – '+(D.hi+1),tw=tag.length*7+16;
+    if(r-l>tw+20)s+='<rect x="'+((r+l-tw)/2)+'" y="'+(y-10)+'" width="'+tw+'" height="20" fill="#325fee" rx="5"/>'+txt((r+l)/2,y+4,tag,'middle','fill="white" font-weight="600"')
+   }
+  }
+  if(preview||D.smooth.auto&&D.smooth.power){
+   const mask=smoothMask(focus,w,!preview);
+   let lo=-1;
+   for(let j=0;j<=mask.length;j++){
+    if(mask[j]&&lo<0)lo=j;
+    if(!mask[j]&&lo>=0){
+     let x1=X(D.p[lo][0]),x2=X(D.p[j-1][0]);
+     if(x1>x2)[x1,x2]=[x2,x1];
+     if(x2>=L&&x1<=R)s+=line(clamp(x1-3,L,R),B-2,clamp(x2+3,L,R),B-2,'#079983','stroke-width="3" stroke-linecap="round"');
+     lo=-1
+    }
+   }
+  }
+  if(cx>=L-1&&cx<=R+1&&cy>=T-1&&cy<=B+1){
+   let color=D.locked[idx]?'#ca8122':blue;
+   s+=dot(cx,cy,13,color+'22')+dot(cx,cy,7.3,color,'white',2.5);
+  }
+  let k=hover>=0?hover:idx,[x,y]=D.p[k],px=X(x),py=Y(y);
+  if(px>=L-1&&px<=R+1&&py>=T-1&&py<=B+1){
+   if(k!==idx)s+=dot(px,py,6.2,blue,'white');
+   const t=drag?.handle?followLabel(drag.handle.key)+'　'+D[drag.group][drag.field]+' 点':(floating?'#'+(idx+1)+'　':'')+'X  '+fmt(x)+'　 Y  '+displayY(y,9);
+   const tw=Math.min(W-8,t.length*7+21),th=floating?21:30;
+   const margin=floating?Math.min(W-tw-4,L+12+D.ylabel.length*10):4;
+   const tx=clamp(px,tw/2+margin,W-tw/2-4),ty=floating?12:py<(D.mode===4?T+46:47)?py+31:py-31;
+   s+='<g fill="'+(k===idx?blue:'#273752')+'"><rect x="'+(tx-tw/2)+'" y="'+(ty-th/2)+'" width="'+tw+'" height="'+th+'" rx="7"/>';
+   if(!floating&&Math.abs(tx-px)<tw/2-9)s+='<path d="M'+(px-6)+' '+(ty+(ty>py?-14:14))+'h12l-6 '+(ty>py?-6:6)+'z"/>';
+   s+=txt(tx,ty+4,t,'middle','fill="white" font-weight="600"')+'</g>';
+  }
+ }
+ s+='</g>';
+ if(clean){
+  if(shown.length>1){
+   let x=16,y=H+17;
+   for(let l of shown){
+    const width=Array.from(l.name).reduce((n,ch)=>n+(ch.charCodeAt(0)>127?13:9),0);
+    const cell=Math.min(width+55,W-26);
+    if(x+cell>W&&x>16){y+=25;x=16}
+    s+=line(x,y-4,x+22,y-4,l.color,'stroke-width="3"')+txt(x+29,y,l.name,'start','font-size="12" font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#344369"'+(width>cell-55?' textLength="'+(cell-55)+'" lengthAdjust="spacingAndGlyphs"':''));
+    x+=cell
+   }
+   H=y+15;
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+s+'</svg>'
+ }
+ const full=extent(),zx=(full[1]-full[0])/(b-a),zy=(full[3]-full[2])/(d-c);
+ const outsideX=viewLocks.x&&(b<full[0]||a>full[1]);
+ const outsideY=viewLocks.y&&(d<full[2]||c>full[3]);
+ if(outsideX||outsideY){
+  const axes=outsideX&&outsideY?'X、Y':outsideX?'X':'Y';
+  s+=txt((L+R)/2,(T+B)/2,'数据在视图外，解锁 '+axes+' 轴后按 F 复位','middle','font-size="12" fill="#526079"')
+ }
+ geom={L,R,T,B,W,X,Y,ux,uy,handles};
+ geom.rails=['x','y'].map(axis=>axisRail(axis,geom,full));
+ svg.innerHTML=s+geom.rails.map(r=>renderRail(r,full)).join('');
+ if(floating&&tool==='edit'&&!drag&&!smoothHover){
+  const hint=D.mode===FOLLOW_POINT?'拖一侧，两侧同步':'拖方块调同步 · 拖菱形调衰减';
+  $('tip').textContent=focus.locked[idx]?'第 '+(idx+1)+' 点已锁定，请拖动其他点':(previewCenter?'预览':'当前')+'第 '+(idx+1)+' 点 · 同步 '+(hiCore-loCore+1)+' 点 · 过渡 '+(loCore-first+end-hiCore)+' 点 · '+hint
+ }
+ const pct=z=>fmt(100*z,3)+'%';
+ $('percent').textContent=Math.abs(zx-zy)<1e-6?pct(zx):Math.abs(zy-1)<1e-6?'X '+pct(zx):Math.abs(zx-1)<1e-6?'Y '+pct(zy):pct(zx)+' / '+pct(zy);
+ $('percent').title='X '+pct(zx)+'　Y '+pct(zy);
+ if(!D.smooth.auto)$('stats').textContent='X '+fmt(a,6)+' – '+fmt(b,6)+'　 Y '+fmt(c,6)+' – '+fmt(d,6);
+}
+function reveal(){
+ if(!geom||!view)return;
+ let [x,y]=D.p[D.idx],[a,b,c,d]=view;
+ if((!viewLocks.x&&(x<a||x>b))||(!viewLocks.y&&(y<c||y>d)))view=null;
+}
+
+const paths={
+ zoomBox:'M8 3H3v5M3 12v4h4M12 3h4v4M15 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10M15 13v4m-2-2h4m2 4 3 3',
+ wave:'M2 17C7 17 6 6 12 6s5 11 10 11M2 9l4-3m12 0 4 3',
+ layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ magnet:'M4 4h5v10a3 3 0 0 0 6 0V4h5v10a8 8 0 0 1-16 0V4m0 5h5m6 0h5',
+ bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
+ pencil:'M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
+ saved:'M20 12a8 8 0 1 1-5-7.5M8 11l4 4L21 5',
+ undo:'M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2',redo:'M15 5l6 6-6 6M21 11H9a6 6 0 0 0-6 6v2',
+ reset:'M3 5v6h6M4 10a8.5 8.5 0 1 1 1 7',
+ import:'M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5',export:'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5',
+ down:'M6 9l6 6 6-6',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',
+ pointer:'M5 3l15 10-7 1-4 7z',add:'M12 8v8m-4-4h8M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+ range:'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4M4 11v2m16-2v2M11 4h2m-2 16h2',
+ hand:'M6 13V6a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-6a1.6 1.6 0 0 1 3.2 0v6-4a1.6 1.6 0 0 1 3.2 0v8a7 7 0 0 1-12 5l-4-6c-1.3-2 1.1-3 2.2-1.5l1 1.5',
+ adjust:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ minus:'M5 12h14',plus:'M5 12h14m-7-7v14',fit:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
+ axes:'M5 3v16h16M9 14l4-5 3 3 4-6',mouse:'M5 10a7 7 0 0 1 14 0v4a7 7 0 0 1-14 0zM12 7v3',
+ table:'M3 4h18v16H3zM3 10h18M3 15h18M10 4v16',target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 2v4m0 12v4M2 12h4m12 0h4M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ copy:'M8 8h12v13H8zM4 16H3V3h12v1',trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 5v5m4-5v5',
+ lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',unlock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0m-4 8v2',
+ link:'M9 8 7 8a5 5 0 0 0 0 10h3l3-3M15 16h2a5 5 0 0 0 0-10h-3l-3 3M8 12h8',
+ help:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01',
+ close:'M6 6l12 12M18 6 6 18',image:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1',
+ chart:'M3 3v17h18M6 15l5-7 4 4 6-7',file:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h6'
+};
+function icon(k,n=17){return '<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
+all('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon,el.closest('.small')?15:17)));
+$('modes').innerHTML=[FOLLOW_POINT,ASYM_FOLLOW,0,1,2,3,4,5].map(m=>{
+ const [name,ys]=modes[m];
+ if(isFollow(m)){
+  const asym=m===ASYM_FOLLOW,lo=asym?23:16,hi=asym?38:40;
+  const graph='<svg width="56" height="25" viewBox="0 0 56 25" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 20 C'+(lo-7)+' 20 '+(lo-8)+' 6 '+lo+' 6 H'+hi+' C'+(hi+6)+' 6 '+(hi+4)+' 20 53 20"/><g fill="white"><circle cx="3" cy="20" r="2.2"/><circle cx="53" cy="20" r="2.2"/></g><g fill="currentColor"><circle cx="'+lo+'" cy="6" r="2"/><circle cx="'+(asym?33:28)+'" cy="6" r="3"/><circle cx="'+hi+'" cy="6" r="2"/></g></svg>';
+  return (asym?'':'<div class="followModes">')+'<button data-mode="'+m+'" id="'+(asym?'asymMode':'followMode')+'" title="'+modes[m][2]+(asym?' (Shift + B)':' (B)')+'">'+graph+name+'</button>'+(asym?'</div>':'')
+ }
+ let xs=[4,16,28,40,52],points=ys.map((y,i)=>xs[i]+','+y).join(' ');
+ return '<button data-mode="'+m+'" title="'+modes[m][2]+'"><svg width="56" height="25" viewBox="0 0 56 25" stroke="currentColor" fill="none">'+(m===4?'<rect x="12" y="2" width="32" height="21" rx="3" fill="currentColor" fill-opacity=".08" stroke-dasharray="3 2"/>':'')+
+ (m===1?'<path d="M4 19C16 19 17 4 28 4S40 19 52 19" stroke-width="1.6"/>':'<polyline points="'+points+'" stroke-width="1.6"/>')+
+ ys.map((y,i)=>'<circle cx="'+xs[i]+'" cy="'+y+'" r="'+(i===2?3.1:2.25)+'" fill="'+(i===2?'currentColor':'white')+'" stroke-width="1.5"/>').join('')+'</svg>'+name+'</button>'
+}).join('');
+let deltaMode=false;
+const rawLookup=new WeakMap();
+$('delta').onclick=()=>{
+ deltaMode=!deltaMode;
+ $('delta').classList.toggle('on',deltaMode);
+ $('delta').setAttribute('aria-pressed',deltaMode);
+ $('delta').textContent=deltaMode?'显示 Y':'ΔY 差值';
+ sheet()
+};
+function sheet(center=false){
+ const el=$('sheet'),rail=$('rail');
+ if(!rawLookup.has(D.orig))rawLookup.set(D.orig,new Map(D.orig));
+ const raw=rawLookup.get(D.orig);
+ rail.style.width=(66+D.p.length*94)+'px';
+ if(center)el.scrollLeft=94*(D.idx+.5)-(el.clientWidth-66)/2;
+ let start=Math.max(0,Math.floor(el.scrollLeft/94)-2);
+ let html='<div class="col fixed"><div>序号</div><div>X</div><div>'+(deltaMode?'ΔY':'Y')+'</div></div>';
+ for(let i=start;i<Math.min(D.p.length,start+Math.ceil(el.clientWidth/94)+5);i++){
+  let [x,y]=D.p[i];
+  const base=raw.get(x),diff=base===undefined?null:round(y-base);
+  const desc=diff===null?'新 X':(diff>0?'+':'')+fmt(diff,9);
+  const hint='Y '+y+(base===undefined?' · 无相同的原始 X':' · 原始 Y '+base+' · ΔY '+desc);
+  const kind=diff===null?'inserted':diff>0?'raised':diff<0?'lowered':'';
+  html+='<div class="col '+(i===D.idx?'active ':'')+kind+'" data-i="'+i+'" style="left:'+(66+94*i)+'px"><div>'+(i+1)+(D.locked[i]?icon('lock',13):'')+'</div><div title="'+x+'">'+fmt(x,9)+'</div><div title="'+hint+'">'+(deltaMode?desc:displayY(y))+'</div></div>'
+ }
+ rail.innerHTML=html;
+}
+$('sheet').onscroll=()=>sheet();
+$('sheet').onwheel=e=>{if(e.deltaY&&$('sheet').scrollWidth>$('sheet').clientWidth){$('sheet').scrollLeft+=e.deltaY;e.preventDefault()}};
+$('rail').onclick=e=>{let t=e.target.closest('[data-i]');if(t)selectPoint(+t.dataset.i,false)};
+function selectPoint(i,center=true){
+ D.idx=clamp(i,0,last());hover=-1;
+ if(D.mode===4&&(D.idx<D.lo||D.idx>D.hi)){
+  D.mode=0;notify('已离开选区，切换到单点编辑');
+ }
+ reveal();update(center);save()
+}
+function update(center=false){
+ renderLines();
+ let {idx,mode,r,strength}=D,locked=D.locked[idx],n=D.p.length;
+ $('name').textContent=D.name;document.title=D.name+' · 折线工坊';
+ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+ $('prev').disabled=!idx;$('next').disabled=idx===last();
+ $('index').textContent=(idx+1)+' / '+n;
+ $('fix').checked=D.fix;$('compare').checked=D.compare;
+ $('x').disabled=locked||D.fix;$('y').disabled=locked;
+ $('x').title=D.fix?'取消「固定点的 X」后可修改':'';
+ $('x').value=D.p[idx][0];$('y').value=D.p[idx][1];
+ $('lock').innerHTML=icon(locked?'unlock':'lock',15)+(locked?'解锁':'锁定');
+ $('lock').classList.toggle('on',locked);
+ $('remove').disabled=locked||n<=2;
+ $('count').textContent=n;
+ renderViewLocks();
+ $('plot').style.cursor=({edit:'default',pan:'grab',add:'crosshair',select:'crosshair',box:'crosshair'})[tool];
+ $('tip').textContent=({edit:'拖动圆点编辑 · 滚轮缩放 · 按住空格平移',add:'单击图中空白处添加点，按 Esc 退出',pan:'拖动画布平移视图，按 F 复位未锁定轴',select:'横向拖动框选连续点，松开后可整段移动',box:'拖动框选放大'+(viewLocks.x?' Y 轴':viewLocks.y?' X 轴':'')+' · 松开后继续编辑 · Esc 取消'})[tool];
+ $('stats').textContent='X  '+fmt(D.p[0][0])+'  →  '+fmt(D.p[last()][0]);
+ if(tool==='edit'&&(D.grid.enabled||D.grid.xOn))$('tip').textContent='吸附 · '+[D.grid.xOn&&gridLabel(D.grid,'x'),D.grid.enabled&&gridLabel(D.grid,'y')].filter(Boolean).join(' / ')+' · 按住 Alt 拖动可跳过';
+ all('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
+ all('[data-mode]').forEach(b=>{b.classList.toggle('on',+b.dataset.mode===mode);b.setAttribute('aria-pressed',+b.dataset.mode===mode)});
+ all('[data-dir]').forEach(b=>b.classList.toggle('on',+b.dataset.dir===D.dir));
+ $('description').textContent=modes[mode][2];
+ const floating=isFollow(mode);
+ $('followPoint').hidden=mode!==FOLLOW_POINT;
+ $('asymPanel').hidden=mode!==ASYM_FOLLOW;
+ $('description').hidden=floating;
+ $('dragLabel').textContent=mode===ASYM_FOLLOW?'非对称平移':floating?'随点平移':'拖动点';
+ if(mode===FOLLOW_POINT)renderFollowControls();
+ if(mode===ASYM_FOLLOW)renderAsymControls();
+ $('bounds').hidden=mode!==4;$('neighborhood').hidden=!mode||mode>3;
+ $('from').value=D.lo+1;$('to').value=D.hi+1;
+ $('snapToggle').classList.toggle('on',D.grid.enabled);
+ $('snapToggle').setAttribute('aria-pressed',D.grid.enabled);
+ $('snapLabel').textContent=gridLabel(D.grid,'y');
+ $('snapToggle').title=(D.grid.enabled?'关闭':'开启')+' Y 吸附 (G) · '+gridLabel(D.grid,'y');
+ $('precision').classList.toggle('on',D.grid.xOn);
+ $('decY').disabled=$('incY').disabled=locked;
+ $('radius').max=sliderMax;
+ if(document.activeElement!==$('radiusNum'))$('radiusNum').value=r;
+ $('radiusBlock').classList.toggle('charged',r>sliderMax);
+ $('radiusMark').innerHTML=r>sliderMax?icon('bolt',14)+'扩展':'1 – '+sliderMax;
+ $('radius').title='滑条 1 – '+sliderMax+'，输入框可扩展至 '+LIMIT+' 点';
+ $('radius').value=r;$('strength').value=strength;
+ $('stext').textContent=strength+'%';
+ for(let el of [$('radius'),$('strength')])el.style.setProperty('--val',100*(el.value-el.min)/Math.max(1,el.max-el.min)+'%');
+ let w=weights(D),num=w.filter(v=>v>0).length;
+ updateShape(w);
+ $('summary').innerHTML=locked?icon('lock',16)+'当前点已锁定':icon('link',17)+(followers().length?'当前线 <strong>'+num+'</strong> 点 · 跟随线 '+followers().length+' 条':'本次影响 <strong>'+num+'</strong> 个点（含当前点）');
+ if(floating&&!locked){
+  let core=w.filter(v=>v===1).length;
+  $('summary').innerHTML=icon('link',16)+'同步 <strong>'+core+'</strong> 点 · 过渡 <strong>'+(num-core)+'</strong> 点'+(followers().length?' · 跟随 '+followers().length+' 条':'')
+ }
+ draw();sheet(center)
+}
+function modeSet(m){
+ tool='edit';hover=-1;D.mode=m;
+ if(m===4&&(D.idx<D.lo||D.idx>D.hi)){D.lo=Math.max(0,D.idx-D.r);D.hi=Math.min(last(),D.idx+D.r)}
+ update();save()
+}
+all('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool==='box'&&tool==='box'?'edit':b.dataset.tool;hover=-1;update()});
+all('[data-mode]').forEach(b=>b.onclick=()=>modeSet(+b.dataset.mode));
+for(let k of ['inner','outer']){
+ const field=$(k+'Count'),range=$(k+'Range');
+ range.parentElement.appendChild(document.querySelector('#radiusBlock .electric').cloneNode(true));
+ range.oninput=()=>{D.followPoint[k]=+range.value;update();save()};
+ range.onpointerdown=e=>{if(D.followPoint[k]>sliderMax&&e.clientX>range.getBoundingClientRect().right-9){D.followPoint[k]=sliderMax;update();save()}};
+ field.oninput=()=>{
+  if(field.value&&field.validity.valid){D.followPoint[k]=field.valueAsNumber;update();save()}
+ };
+ field.onblur=()=>{
+  if(!field.value||!field.validity.valid)notify('请输入 1 到 50000 的整数');
+  field.value=D.followPoint[k]
+ };
+ field.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape')field.blur()}
+}
+const asymLabels={leftInner:'左侧同步',rightInner:'右侧同步',leftOuter:'左侧衰减',rightOuter:'右侧衰减'};
+function followLabel(key){
+ return D.mode===FOLLOW_POINT?(key.endsWith('Inner')?'两侧同步半径':'两侧过渡宽度'):asymLabels[key]
+}
+for(const [key,label] of Object.entries(asymLabels)){
+ const input=$('asym'+key);
+ input.setAttribute('aria-label',label+'点数');
+ input.oninput=()=>{
+  if(input.value&&input.validity.valid){D.asym[key]=input.valueAsNumber;update();save()}
+ };
+ input.onblur=()=>{
+  if(!input.value||!input.validity.valid)notify('请输入 0 到 '+LIMIT+' 的整数');
+  input.value=D.asym[key]
+ };
+ input.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape')input.blur()}
+}
+function renderAsymControls(){
+ for(const key of Object.keys(asymDefaults)){
+  const field=$('asym'+key);
+  if(document.activeElement!==field)field.value=D.asym[key];
+  field.classList.toggle('adjusting',drag?.handle?.key===key)
+ }
+}
+function renderFollowControls(){
+ for(let k of ['inner','outer']){
+  let v=D.followPoint[k],field=$(k+'Count'),range=$(k+'Range');
+  field.classList.toggle('adjusting',drag?.field===k);
+  if(document.activeElement!==field)field.value=v;
+  range.value=Math.min(v,sliderMax);
+  range.style.setProperty('--val',100*(range.value-1)/(sliderMax-1)+'%');
+  range.parentElement.classList.toggle('charged',v>sliderMax)
+ }
+ $('followHint').textContent='拖蓝色方块调同步，绿色菱形调过渡，左右同步。';
+ if(tool==='edit')$('tip').textContent='悬停预览范围 · 拖任意点换中心 · B 切换到随点平移'
+}
+all('[data-dir]').forEach(b=>b.onclick=()=>{D.dir=+b.dataset.dir;update();save()});
+for(let [id,key] of [['radius','r'],['strength','strength']])$(id).oninput=e=>{D[key]=+e.target.value;update();save()};
+$('fix').onchange=e=>{D.fix=e.target.checked;update();save()};
+$('compare').onchange=e=>{for(let l of book.lines)l.compare=e.target.checked;view=null;update();save()};
+$('reselect').onclick=()=>{tool='select';update()};
+$('next').onclick=()=>selectPoint(D.idx+1);
+$('prev').onclick=()=>selectPoint(D.idx-1);
+$('goto').onclick=()=>selectPoint(D.idx);
+$('undo').onclick=()=>historyStep(true);$('redo').onclick=()=>historyStep(false);
+$('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
+$('fit').onclick=()=>{if(viewLocks.x&&viewLocks.y){notify('两轴显示范围都已锁定，请先解锁');return}view=null;draw()};
+$('lock').onclick=()=>change(()=>D.locked[D.idx]=!D.locked[D.idx]);
+function resetRange(){D.lo=Math.max(0,D.idx-D.r);D.hi=Math.min(last(),D.idx+D.r);D.smooth.start=Math.min(last(),D.smooth.start);D.smooth.end=Math.min(last(),D.smooth.end)}
+$('remove').onclick=()=>change(()=>{
+ D.p.splice(D.idx,1);D.locked.splice(D.idx,1);D.idx=Math.min(D.idx,last());resetRange();hover=-1;
+});
+function rangeCheck(lo,hi){
+ check(Number.isInteger(lo)&&Number.isInteger(hi)&&lo>=0&&hi<=last()&&lo<=hi,'请输入有效序号，起点不能大于终点')
+}
+for(let id of ['from','to'])$(id).onchange=()=>{
+ let lo=+$('from').value-1,hi=+$('to').value-1;
+ try{rangeCheck(lo,hi);D.lo=lo;D.hi=hi;selectPoint(clamp(D.idx,lo,hi))}catch(e){notify(e.message);update()}
+};
+function moveTo(x,y){
+ if(D.locked[D.idx])return;
+ try{
+  let p=moved(D.p,weights(D),D.idx,x,y);
+  if(!same(p,D.p))change(()=>{D.p=postMove(p)},false,true,{skipEmpty:true});else update()
+ }catch(e){notify(e.message);update()}
+}
+for(let id of ['x','y']){
+ $(id).onchange=()=>{try{
+  let x=numeric($('x').value),y=numeric($('y').value);
+  moveTo(x,y)
+ }catch(e){notify(e.message);update()}};
+ $(id).onkeydown=e=>{if(e.key==='Enter')e.target.blur();if(e.key==='Escape'){update();e.target.blur()}}
+}
+
+const plot=$('plot');
+let space=false;
+let lastRailTap;
+function mouse(e){const rect=plot.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]}
+function nearest(x,y,onlyX=false,threshold=15){
+ let best=-1,dist=onlyX?Infinity:threshold*threshold;
+ D.p.forEach(([u,v],i)=>{
+  let d=(geom.X(u)-x)**2+(onlyX?0:(geom.Y(v)-y)**2);
+  if(d<dist){best=i;dist=d}
+ });
+ return best;
+}
+function followHandleAt(x,y){
+ if(tool!=='edit'||!isFollow(D.mode)||y>=geom.T-1)return;
+ return geom.handles.find(h=>Math.abs(x-h.x)<=12&&Math.abs(y-h.y)<=11.5)
+}
+function resizeFollow(x){
+ const {handle:h,before,limit,field,group}=drag;
+ const distance=(nearest(x-drag.x+h.x,0,true)-before.idx)*h.dir;
+ const inner=h.inner?0:before.mode===FOLLOW_POINT?before.followPoint.inner:before.asym[h.key.replace('Outer','Inner')];
+ const count=clamp(distance,0,limit);
+ // A click or a return to the starting point keeps untruncated settings.
+ const value=Math.abs(x-drag.x)<2||count===Math.abs(h.i-before.idx)
+  ?before[group][field]:Math.max(before.mode===FOLLOW_POINT?1:0,count-inner);
+ if(D[group][field]!==value){D[group][field]=value;update()}
+ plot.style.cursor='ew-resize';
+ $('tip').textContent=followLabel(h.key)+' '+value+' 点 · 松开确定范围 · Esc 取消'
+}
+plot.onpointerdown=e=>{
+ if(drag||e.button>1)return;
+ let [x,y]=mouse(e),kind=space||e.button===1?'pan':tool;
+ const hit=railHit(x,y);
+ const previous=lastRailTap;lastRailTap=null;
+ if(hit){
+  e.preventDefault();hover=-1;
+  if(viewLocks[hit.rail.axis]){notify(hit.rail.axis.toUpperCase()+' 轴显示范围已锁定');return}
+  // The SVG children are replaced on redraw, so recognize two taps on the same rail here.
+  if(previous?.axis===hit.rail.axis&&e.timeStamp-previous.time<420&&Math.hypot(previous.x-x,previous.y-y)<6){
+   const i=hit.rail.i,full=extent();
+   setAxisView(i,full[i],full[i+1]);return
+  }
+  plot.setPointerCapture(e.pointerId);
+  drag={kind:'rail',x,y,id:e.pointerId,start:view.slice(),...hit};
+  moveRail(x,y);return
+ }
+ let {L,R,T,B,ux,uy}=geom;
+ if(kind==='box'){
+  if(x<L-6||x>R+6||y<T-6||y>B+6)return;
+  e.preventDefault();hover=-1;plot.setPointerCapture(e.pointerId);
+  drag={kind,x,y,id:e.pointerId,start:view.slice(),g:geom};
+  showZoomBounds(x,y);return
+ }
+ const handle=kind==='edit'&&followHandleAt(x,y);
+ if(handle)kind='resizeFollow';
+ if(kind==='edit'&&D.mode===4&&Math.abs(y-(T-13))<=11){
+  let left=Math.abs(x-geom.X(D.p[D.lo][0])),right=Math.abs(x-geom.X(D.p[D.hi][0]));
+  if(Math.min(left,right)<=11)kind=left<=right?'lo':'hi'
+ }
+ if(!['pan','lo','hi','resizeFollow'].includes(kind)&&(x<L-12||x>R+12||y<T-12||y>B+12))return;
+ e.preventDefault();hover=-1;
+ if(kind==='add'){
+  let a=ux(x),b=uy(y);
+  let i=D.p.findIndex(p=>(p[0]-a)*order()>0);
+  if(i<0)i=D.p.length;
+  try{change(()=>{D.p.splice(i,0,[a,b]);D.locked.splice(i,0,false);D.idx=i;resetRange()},false,false,{bypass:e.altKey})}catch(err){notify(err.message)}
+  return
+ }
+ if(kind==='edit'){
+  let i=nearest(x,y,false,e.pointerType==='touch'?24:15);
+  if(i<0)return;
+  selectPoint(i);
+  if(D.locked[i]){notify('这个点已锁定');return}
+ }
+ plot.setPointerCapture(e.pointerId);
+ const snapshot=clone(book);
+ drag={kind,x,y,id:e.pointerId,start:view.slice(),snapshot,before:snapshot.lines[book.active],w:weights(D),anchor:nearest(x,y,true),g:geom};
+ if(handle){
+  drag.handle=handle;drag.limit=0;
+  drag.group=D.mode===FOLLOW_POINT?'followPoint':'asym';
+  drag.field=D.mode===FOLLOW_POINT?(handle.inner?'inner':'outer'):handle.key;
+  for(let i=D.idx+handle.dir;i>=0&&i<D.p.length&&!D.locked[i];i+=handle.dir)drag.limit++;
+  update();resizeFollow(x)
+ }
+ if(kind==='pan')plot.style.cursor='grabbing';
+ if(kind==='select'){D.mode=4;D.idx=D.lo=D.hi=drag.anchor;update()}
+};
+plot.onpointermove=e=>{
+ let [x,y]=mouse(e);
+ if(!drag){
+  const hit=railHit(x,y);
+  if(hit){
+   if(hover!==-1){hover=-1;draw()}
+   if(viewLocks[hit.rail.axis]){plot.style.cursor='not-allowed';return}
+   plot.style.cursor=hit.part==='window'?'grab':hit.part==='jump'?'pointer':hit.rail.vertical?'ns-resize':'ew-resize';
+   return
+  }
+  let k=tool==='edit'&&!space&&(!isFollow(D.mode)||y>=geom.T-1)?nearest(x,y):-1;
+  if(k!==hover){hover=k;draw()}
+  let handle=D.mode===4&&tool==='edit'&&Math.abs(y-(geom.T-13))<=11&&[D.lo,D.hi].some(i=>Math.abs(x-geom.X(D.p[i][0]))<=11);
+  plot.style.cursor=space||tool==='pan'?'grab':(handle||followHandleAt(x,y))?'ew-resize':tool==='edit'?(k<0?'default':D.locked[k]?'pointer':D.fix?'ns-resize':'move'):'crosshair';
+  return
+ }
+ if(drag.id!==e.pointerId)return;
+ if(drag.kind==='box'){showZoomBounds(x,y);return}
+ if(drag.kind==='rail'){moveRail(x,y);return}
+ let {g,kind,start,before,w}=drag,[a,b,c,d]=start;
+ if(kind==='resizeFollow'){resizeFollow(x);return}
+ if(kind==='pan'){
+  let dx=(x-drag.x)*(b-a)/(g.R-g.L),dy=(y-drag.y)*(d-c)/(g.B-g.T);
+  view=[a-dx,b-dx,c+dy,d+dy];draw();return
+ }
+ if(kind==='select'){
+  let i=nearest(x,y,true);D.lo=Math.min(i,drag.anchor);D.hi=Math.max(i,drag.anchor);
+  D.idx=Math.floor((D.lo+D.hi)/2);update(true);return
+ }
+ if(kind==='lo'||kind==='hi'){
+  let i=nearest(x,y,true);D[kind]=kind==='lo'?Math.min(i,D.hi):Math.max(i,D.lo);
+  D.idx=clamp(D.idx,D.lo,D.hi);update(true);return
+ }
+ let [u,v]=before.p[before.idx],sx=(b-a)/(g.R-g.L),sy=(d-c)/(g.B-g.T);
+ let rawX=u+(x-drag.x)*sx,rawY=v-(y-drag.y)*sy;
+ let tx=D.fix||Math.abs(x-drag.x)<2?u:rawX,ty=Math.abs(y-drag.y)<2?v:rawY;
+ // Every frame starts from the pointer-down snapshot, never a snapped preview.
+ let raw;
+ try{raw=moved(before.p,w,D.idx,tx,ty);drag.warn=false}
+ catch{try{raw=moved(before.p,w,D.idx,u,ty);drag.warn=true}catch{return}}
+ try{
+  const changed=!same(raw,before.p);
+  const pending=changed?postMove(raw):raw;
+  const preview=previewEdit(pending,drag.snapshot,{follow:true,bypass:e.altKey});
+  drag.raw=raw;drag.pending=pending;
+  useBook(preview);drag.invalid=''
+ }catch(err){
+  drag.invalid=err.message;$('tip').textContent=err.message;return
+ }
+ drag.bypass=e.altKey;
+ $('x').value=D.p[D.idx][0];$('y').value=D.p[D.idx][1];
+ $('tip').textContent='ΔX  '+fmt(D.p[D.idx][0]-u)+'　 ΔY  '+fmt(D.p[D.idx][1]-v)+'　 ·　'+(e.altKey?'跳过吸附 · ':D.smooth.auto&&D.smooth.power?'绿虚线为最终值 · ':'')+'Esc 取消';
+ draw();sheet()
+};
+function finish(cancel=false){
+ if(!drag)return;
+ let {before,kind,id,warn,start,snapshot,bypass,pending,invalid,box}=drag;drag=null;
+ if(plot.hasPointerCapture(id))plot.releasePointerCapture(id);
+ if(kind==='box'){
+  view=cancel||!box?.valid?start:box.next;
+  if(!cancel&&!box?.valid)notify('请在图内拖出更大的范围');
+  tool='edit';update();return
+ }
+ if(kind==='rail'){if(cancel)view=start;update();return}
+ if(cancel||invalid){useBook(snapshot);view=start;update(true);if(invalid&&!cancel)notify(invalid);return}
+ if(kind==='resizeFollow'){update();save();return}
+ if(kind==='edit'&&pending&&!same(pending,before.p)){
+  try{
+   useBook({...snapshot,lines:snapshot.lines.map((l,i)=>i===snapshot.active?{...l,p:pending}:{...l})});
+   commit(snapshot,false,{follow:true,bypass,skipEmpty:true})
+  }
+  catch(e){useBook(snapshot);view=start;notify(e.message)}
+ }
+ if(warn)notify('X 不能越过相邻点，已保留原横坐标');
+ if(['select','lo','hi'].includes(kind)){tool='edit';save()}
+ update()
+}
+plot.onpointerup=e=>{
+ if(e.pointerId!==drag?.id)return;
+ if(drag.kind==='box')drag.box=zoomBounds(...mouse(e));
+ if(drag.rail){
+  const [x,y]=mouse(e);
+  if(Math.hypot(x-drag.x,y-drag.y)<4)lastRailTap={x,y,axis:drag.rail.axis,time:e.timeStamp}
+ }
+ finish()
+};
+plot.onpointercancel=()=>finish(true);
+plot.onlostpointercapture=()=>finish(true);
+plot.onpointerleave=()=>{if(!drag&&hover!==-1){hover=-1;draw()}};
+plot.onwheel=e=>{
+ e.preventDefault();if(drag)return;
+ let [x,y]=mouse(e),{L,R,T,B}=geom;
+ const hit=railHit(x,y);
+ if(hit){if(!viewLocks[hit.rail.axis])wheelRail(hit,e);return}
+ zoom((e.deltaY||e.deltaX)>0?1.16:1/1.16,clamp((x-L)/(R-L),0,1),clamp((B-y)/(B-T),0,1),e.shiftKey);
+};
+window.onkeydown=e=>{
+ if($('dialog').open||e.target.matches('input,textarea,select,[contenteditable]'))return;
+ let k=e.key.toLowerCase();
+ if(k==='escape'){finish(true);tool='edit';$('menu').hidden=true;update();return}
+ if(drag)return;
+ if(e.ctrlKey||e.metaKey){
+  if(['z','y'].includes(k)){e.preventDefault();historyStep(k==='z'&&!e.shiftKey)}
+  return
+ }
+ if(e.altKey)return;
+ if(k==='z'){if($('zoomBox').disabled)notify('请先解锁至少一个坐标轴');else $('zoomBox').click();return}
+ if(k===' '){e.preventDefault();space=true;plot.style.cursor='grab';return}
+ if(['arrowleft','arrowright','arrowup','arrowdown','delete'].includes(k))e.preventDefault();
+ if(k==='arrowleft'||k==='arrowright')selectPoint(D.idx+(k==='arrowleft'?-1:1));
+ if(k==='arrowup'||k==='arrowdown'){
+  nudgeY(k==='arrowup'?1:-1,e.shiftKey)
+ }
+ if(k==='delete')$('remove').click();
+ if(k==='f')$('fit').click();
+ if(k==='b')modeSet(e.shiftKey?ASYM_FOLLOW:FOLLOW_POINT);
+ if(k==='g')$('snapToggle').click();
+ if(k==='m')$('smoothOnce').click();
+ if(k==='p'||k==='t')jumpTurningPoint(k==='p',e.shiftKey);
+ if(['v','a','s','h'].includes(k)){tool=({v:'edit',a:'add',s:'select',h:'pan'})[k];update()}
+};
+window.onkeyup=e=>{if(e.key===' '){space=false;if(!drag)plot.style.cursor=tool==='edit'?'default':tool==='pan'?'grab':'crosshair'}};
+window.onblur=()=>{space=false;finish(true)};
+
+// Keep the range input usable even when a larger radius is entered manually.
+const radiusField=$('radiusNum');
+radiusField.oninput=()=>{
+ const r=radiusField.valueAsNumber;
+ if(Number.isInteger(r)&&r>=1&&r<=LIMIT){D.r=r;update();save()}
+};
+radiusField.onblur=()=>{
+ if(!radiusField.value||!radiusField.validity.valid)notify('半径需为 1 至 50000 的整数，已保留有效值');
+ radiusField.value=D.r
+};
+radiusField.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape')radiusField.blur()};
+$('radius').addEventListener('pointerdown',e=>{
+ if(D.r>sliderMax&&e.clientX>e.target.getBoundingClientRect().right-9){
+  D.r=sliderMax;update();save()
+ }
+});
+function nudgeY(direction,fast=false){
+ const [x,y]=D.p[D.idx],r=axisRule(D.grid,'y'),count=fast?10:1;
+ let target=y+direction*count*(r.on?r.step:(view[3]-view[2])*.001);
+ if(r.on&&r.list){
+  const i=lowerBound(r.list,y),next=direction<0?i-count:i+count-(r.list[i]===y?0:1);
+  target=r.list[clamp(next,0,r.list.length-1)]
+ }
+ if(target===y)return notify(r.list&&r.on?'已到吸附值列表边界':'当前步长过小，请增大步长');
+ moveTo(x,target)
+}
+$('incY').onclick=e=>nudgeY(1,e.shiftKey);
+$('decY').onclick=e=>nudgeY(-1,e.shiftKey);
+$('snapToggle').onclick=()=>{
+ D.grid.enabled=!D.grid.enabled;update();save();
+ notify(D.grid.enabled?'已开启 '+gridLabel(D.grid,'y')+' 吸附 · 按住 Alt 拖动可跳过':'已关闭 Y 吸附')
+};
+const checkbox=(id,label,value)=>'<label class="checkline"><input type="checkbox" id="'+id+'" '+(value?'checked':'')+'>'+label+'</label>';
+function axisPanel(axis,g){
+ const letter=axis.toUpperCase(),r=axisRule(g,axis);
+ return '<section class="axisPanel" id="panel'+letter+'"><div class="row">'+
+  checkbox('enable'+letter,letter+' 轴吸附',r.on)+'<div class="grow"></div><select aria-label="'+letter+' 吸附类型" id="kind'+letter+'"><option value="step">等距网格</option><option value="list">指定数值</option></select>'+
+  '<select aria-label="'+letter+' 取值方向" id="rule'+letter+'"><option value="nearest">最近值</option><option value="floor">向下取值</option><option value="ceil">向上取值</option></select></div>'+
+  '<div id="steps'+letter+'"><div class="pair">'+field('step'+letter,letter+' 步长',r.step)+field('base'+letter,letter+' 网格起点',r.origin)+'</div>'+
+  (axis==='y'?'<div id="quick">'+[.001,.01,.1,.25,.5,1,5].map(v=>'<button type="button" class="border" data-step="'+v+'">'+v+'</button>').join('')+'</div>':'')+'</div>'+
+  '<div id="levels'+letter+'"><label>允许的 '+letter+' 值（用逗号或空格分隔）<textarea rows="2" spellcheck="false" id="list'+letter+'" placeholder="例如 -1, 0, 0.25, 0.8, 2">'+esc(g[axis+'List'].join(', '))+'</textarea></label><div class="sub">自动排序、去重，超出范围时取列表端值。</div></div></section>'
+}
+function parseLevels(value){
+ if(!value.trim())return [];
+ const list=value.trim().split(/[，,;；\s]+/).map((v,i)=>numeric(v,'第 '+(i+1)+' 个吸附值'));
+ return [...new Set(list)].sort((a,b)=>a-b)
+}
+$('precision').onclick=()=>{
+ const g=D.grid;
+ modal('吸附与精度','<div id="snapSettings">'+
+  '<div class="sub" id="gridIntro">先完成移动、衰减、平滑与跨线联动，最后对齐改动的坐标。</div>'+
+  axisPanel('y',g)+axisPanel('x',g)+
+  '<div class="gridOptions">'+checkbox('linkY','同线所有改动点都吸附',g.linked)+
+  '<div class="sub">取消勾选时，同一条线只对齐当前点或新增点。</div>'+
+  '<div class="row settingLine"><label for="followSnap">跨线跟随点</label><select id="followSnap"><option value="source">使用当前线的网格</option><option value="own">使用各跟随线的设置</option><option value="off">保留联动计算值</option></select></div>'+
+  '<div class="row settingLine">'+checkbox('showLines','显示辅助线',g.lines)+'<div class="grow"></div><label for="digits">Y 显示</label><select id="digits">'+Array.from({length:12},(_,i)=>'<option value="'+(i-1)+'" '+(g.digits===i-1?'selected':'')+'>'+(i===0?'自动':i-1+' 位小数')+'</option>').join('')+'</select></div>'+
+  (book.lines.length>1?checkbox('syncAllGrids','将这套设置复制到所有折线',false):'')+'</div>'+
+  '<div class="row settingLine"><label for="alignNow">已有坐标</label><select id="alignNow"><option value="none">保持原值</option><option value="point">立即对齐当前点</option><option value="range" '+(D.mode===4?'':'disabled')+'>立即对齐当前选区</option><option value="line">立即对齐当前整条线</option></select></div>'+
+  '<p id="snapPreview" class="sub" aria-live="polite"></p></div>','应用',()=>{
+   const {config,force}=readGrid();
+   const apply=()=>{
+    D.grid=config;
+    if($('syncAllGrids')?.checked)for(let l of book.lines)l.grid=clone(config)
+   };
+   if(force){
+    change(apply,false,false,{force});notify('已对齐当前线中的指定范围，可撤销')
+   }else{apply();update();save()}
+  });
+ function readGrid(){
+  let config={...g,linked:$('linkY').checked,crossGrid:$('followSnap').value,lines:$('showLines').checked,digits:+$('digits').value};
+  for(let a of ['Y','X']){
+   let x=a==='X',k=a.toLowerCase(),kind=$('kind'+a).value;
+   config[x?'xOn':'enabled']=$('enable'+a).checked;
+   config[k+'Rule']=$('rule'+a).value;
+   config[k+'Kind']=kind;
+   if(kind==='list')config[k+'List']=parseLevels($('list'+a).value);
+   else{
+    config[x?'xStep':'step']=numeric($('step'+a).value,a+' 步长');
+    config[x?'xOrigin':'origin']=numeric($('base'+a).value,a+' 网格起点')
+   }
+  }
+  validateGrid(config);
+  const bounds={none:null,point:[D.idx,D.idx],range:[D.lo,D.hi],line:[0,last()]}[$('alignNow').value];
+  let force=bounds?{lo:bounds[0],hi:bounds[1],x:config.xOn&&!D.fix,y:config.enabled}:null;
+  if(force)check(force.x||force.y,'请先开启 Y 吸附，或解除固定 X 后开启 X 吸附');
+  return {config,force}
+ }
+ function sync(){
+  $('error').textContent='';
+  for(let a of ['Y','X']){
+   let list=$('kind'+a).value==='list';
+   $('steps'+a).hidden=list;$('levels'+a).hidden=!list;
+   $('step'+a).disabled=$('base'+a).disabled=list;
+   $('panel'+a).classList.toggle('enabled',$('enable'+a).checked)
+  }
+  all('[data-step]').forEach(b=>b.classList.toggle('on',+b.dataset.step===+$('stepY').value&&$('enableY').checked));
+  try{
+   const {config,force}=readGrid();
+   const sample=force||{lo:D.idx,hi:D.idx,x:config.xOn&&!D.fix,y:config.enabled};
+   const result=finalizeEdit(book,book,{force:sample,grid:config});
+   const current=D.p[D.idx],after=result.next.lines[book.active].p[D.idx];
+   let text=force?'本次将改变 '+result.changed+' 个点，仅对当前线生效。':'';
+   if(D.idx>=sample.lo&&D.idx<=sample.hi)text+='当前点示例　('+current.join(', ')+') → ('+after.join(', ')+')';
+   if(config.xOn&&D.fix)text+='　X 已固定，仅加点时对齐 X。';
+   $('snapPreview').textContent=text
+  }catch(e){$('snapPreview').textContent='';$('error').textContent=e.message}
+ }
+ $('followSnap').value=g.crossGrid;
+ for(let a of ['Y','X']){
+  $('kind'+a).value=g[a.toLowerCase()+'Kind'];$('rule'+a).value=g[a.toLowerCase()+'Rule'];
+  for(let field of ['step','base','kind','rule','list'])$(field+a).oninput=()=>{$('enable'+a).checked=true}
+ }
+ for(const b of all('[data-step]'))b.onclick=()=>{$('stepY').value=b.dataset.step;$('enableY').checked=true;sync()};
+ $('snapSettings').oninput=sync;sync()
+};
+function summarize(lo,hi){
+ let min=lo,max=lo,sum=0,peaks=[],valleys=[];
+ for(let i=lo;i<=hi;i++){
+  let y=D.p[i][1];sum+=y;
+  if(y<D.p[min][1])min=i;
+  if(y>D.p[max][1])max=i;
+ }
+ // For a flat summit or trough use its central sample.
+ for(let i=lo+1;i<hi;i++){
+  let first=i,y=D.p[i][1];
+  while(i<hi&&D.p[i+1][1]===y)i++;
+  if(i>=hi)break;
+  let mid=Math.floor((i+first)/2),left=D.p[first-1][1],right=D.p[i+1][1];
+  if(y>left&&y>right)peaks.push(mid);
+  if(y<left&&y<right)valleys.push(mid)
+ }
+ return {min,max,mean:sum/(hi-lo+1),peaks,valleys}
+}
+$('analyse').onclick=()=>{
+ let lo=D.mode===4?D.lo:0,hi=D.mode===4?D.hi:last();
+ let {min,max,mean,peaks,valleys}=summarize(lo,hi);
+ const card=(label,i)=>'<button class="border" type="button" data-jump="'+i+'">'+label+'<strong>'+fmt(D.p[i][1],9)+'</strong><small>第 '+(i+1)+' 点 · X '+fmt(D.p[i][0])+'</small></button>';
+ const nav=(label,set,dir)=>{
+  let i=dir<0?(set.findLast(j=>j<D.idx)??set.at(-1)):(set.find(j=>j>D.idx)??set[0]);
+  return '<button class="border" type="button" '+(i===undefined?'disabled':'data-jump="'+i+'"')+'>'+label+'</button>'
+ };
+ modal('统计与峰谷定位',
+ '<p>'+(D.mode===4?'已选区间':'整条折线')+' · 第 '+(lo+1)+' 至 '+(hi+1)+' 点</p>'+
+ '<div class="summaryGrid">'+card('最低 Y',min)+card('最高 Y',max)+'</div>'+
+ '<p>平均 Y　'+fmt(mean,9)+'　　 极差　'+fmt(D.p[max][1]-D.p[min][1],9)+'</p><hr>'+
+ '<p>局部峰值 '+peaks.length+' 个，谷值 '+valleys.length+' 个</p><div class="peakNav">'+nav('上一峰',peaks,-1)+nav('下一峰',peaks,1)+nav('上一谷',valleys,-1)+nav('下一谷',valleys,1)+'</div>'+
+ '<p class="sub">点击数值卡片或按钮定位。峰谷按相邻点判断，平顶取中间点，两端不计。可按 P 或 T 跳到下一峰或下一谷，按住 Shift 反向查找。</p>','关闭');
+ all('[data-jump]').forEach(b=>b.onclick=()=>{$('dialog').close();tool='edit';selectPoint(+b.dataset.jump)})
+};
+function jumpTurningPoint(peak,back){
+ const s=D.mode===4?summarize(D.lo,D.hi):summarize(0,last());
+ let list=peak?s.peaks:s.valleys;
+ if(!list.length)return notify(peak?'当前范围内没有局部峰值':'当前范围内没有局部谷值');
+ let i=back?(list.findLast(j=>j<D.idx)??list.at(-1)):(list.find(j=>j>D.idx)??list[0]);
+ tool='edit';selectPoint(i)
+}
+
+const palette=['#325fee','#e17330','#0c9984','#9251cd','#d14374','#138dbb','#8b7826','#577643','#a9423c','#496076','#5d3caa','#158692'];
+const totalLimit=200000;
+function capacity(lines){
+ check(lines.length>=1&&lines.length<=palette.length,'每个项目支持 1 至 12 条折线');
+ check(lines.reduce((n,l)=>n+l.p.length,0)<=totalLimit,'项目总点数不能超过 200000')
+}
+function checkName(v){
+ const name=v.trim();
+ check(name&&name.length<=60&&!/[,，;；"\x00-\x1f]/.test(name)&&!/^[@=+\-]/.test(name),'线名需为 1 至 60 个字符，不能含逗号、分号、双引号或制表符，不能以 = + - @ 开头');
+ return name
+}
+function uniqueName(s,lines){
+ let name=s.trim().replace(/[,，;；"\x00-\x1f]/g,'_').slice(0,60)||'折线';
+ if(/^[@=+\-]/.test(name))name=('线 '+name).slice(0,60);
+ let v=name,i=2;while(lines.some(l=>l.name===v))v=name.slice(0,54)+' ('+(i++)+')';return v
+}
+function prepareLine(l,i){
+ l.color??=palette[i%palette.length];l.visible??=true;
+ l.cross??={on:false,match:'exact',targets:[]};
+ return l
+}
+function loadBook(obj){
+ if(obj?.format==='LineWorkbench1'){
+  const line=restore(obj);
+  line.name=uniqueName(line.name,[]);line.visible=true;delete line.cross;
+  if(!/^#[0-9a-f]{6}$/i.test(line.color))delete line.color;
+  return {active:0,lines:[prepareLine(line,0)]}
+ }
+ check(obj?.format==='LineWorkbench3'&&Array.isArray(obj.data?.lines),'无法识别此项目文件');
+ let {active,lines}=obj.data;capacity(lines);
+ check(Number.isInteger(active)&&!!lines[active],'项目当前线无效');
+ let names=new Set();
+ lines.forEach((l,i)=>{
+  restore({format:'LineWorkbench1',data:l});
+  l.name=checkName(l.name);check(!names.has(l.name),'项目包含重复线名');names.add(l.name);
+  check(/^#[0-9a-f]{6}$/i.test(l.color)&&typeof l.visible==='boolean','折线颜色或显示设置无效');
+  let c=l.cross;
+  check(typeof c?.on==='boolean'&&['exact','interp','index'].includes(c.match)&&Array.isArray(c.targets),'联动设置无效');
+  let seen=new Set();
+  for(let t of c.targets){
+   check(Number.isInteger(t.i)&&lines[t.i]&&t.i!==i&&!seen.has(t.i)&&Number.isFinite(t.pct)&&t.pct!==0&&Math.abs(t.pct)<=500,'联动目标或比例无效');seen.add(t.i)
+  }
+ });
+ lines[active].visible=true;
+ return {active,lines}
+}
+function useBook(b){book=b;D=b.lines[b.active]}
+function switchLine(i){
+ if(drag||i===book.active)return;
+ book.active=i;D=book.lines[i];if(!D.visible){D.visible=true;view=null}
+ tool='edit';hover=-1;reveal();update(true);save()
+}
+function followers(state=book){
+ const c=state.lines[state.active].cross;
+ return c.on?c.targets.filter(t=>state.lines[t.i]?.visible):[]
+}
+// Always read both curves from the pre-edit snapshot. Only the source produces deltas.
+function propagate(before,next){
+ let targets=followers(next);
+ if(!targets.length)return;
+ const source=next.lines[next.active];
+ const p=before.lines[before.active].p,delta=p.map((v,i)=>source.p[i][1]-v[1]),method=source.cross.match;
+ const asc=p[0][0]<p.at(-1)[0],len=p.length;
+ const keyed=method==='exact'?new Map(p.map(([x],i)=>[x,delta[i]])):null;
+ function at(x,i){
+  if(method==='index')return delta[i]??0;
+  if(keyed)return keyed.get(x)??0;
+  let lo=0,hi=len;
+  while(lo<hi){
+   let mid=(hi+lo)>>1;
+   if(asc?p[mid][0]<x:p[mid][0]>x)lo=mid+1;else hi=mid
+  }
+  if(lo<len&&p[lo][0]===x)return delta[lo];
+  if(!lo||lo===len)return 0;
+  let t=(x-p[lo-1][0])/(p[lo][0]-p[lo-1][0]);
+  return delta[lo-1]*(1-t)+delta[lo]*t
+ }
+ for(let {i,pct} of targets){
+  const l=next.lines[i],old=before.lines[i];
+  l.p=old.p.map((v,j)=>{
+   if(old.locked[j])return v;
+   const diff=at(v[0],j)*pct/100;
+   if(!diff)return v;
+   let y=round(v[1]+diff);
+   check(valid(y),'「'+l.name+'」联动后超出数值范围，本次调整已取消');
+   return [v[0],y]
+  });
+ }
+}
+function splitFields(row){return row.split(/[,，;；\t]/).map(v=>v.trim())}
+function parseLines(s,filename){
+ s=s.trim().replace(/^```[^\n]*\n/,'').replace(/\s*```$/,'').trim();
+ check(s,'请粘贴坐标或打开文件');
+ if(s.startsWith('{'))return loadBook(JSON.parse(s));
+ const rows=s.split(/\r\n?|\n/),headers=splitFields(rows[0]),long=headers.join(',').toLowerCase()==='series,x,y';
+ const wide=!long&&headers[0].toLowerCase()==='x'&&headers.length>=2&&!(headers.length===2&&headers[1].toLowerCase()==='y');
+ let data=new Map();
+ if(!wide&&!long)data.set(uniqueName(filename,[]),parseText(s));
+ else{
+  if(wide){
+   check(headers.length<=13,'每个项目最多 12 条折线');
+   for(let name of headers.slice(1)){checkName(name);check(!data.has(name),'表头中有重复线名');data.set(name,[])}
+  }
+  for(let r=1;r<rows.length;r++){
+   if(!rows[r].trim())continue;
+   const fields=splitFields(rows[r]),at='第 '+(r+1)+' 行';
+   check(fields.length===headers.length,at+'列数与表头不同');
+   if(long){
+    let name=checkName(fields[0]);
+    if(!data.has(name)){check(data.size<12,'每个项目最多 12 条折线');data.set(name,[])}
+    data.get(name).push([numeric(fields[1],at+' X'),numeric(fields[2],at+' Y')])
+   }else{
+    let x=numeric(fields[0],at+' X');
+    fields.slice(1).forEach((v,j)=>data.get(headers[j+1]).push([x,numeric(v,at+' '+headers[j+1])]))
+   }
+  }
+ }
+ const lines=Array.from(data,([name,p],i)=>{
+  try{verify(p)}catch(e){throw Error('「'+name+'」'+e.message)}
+  let l=prepareLine(fresh(p,name),i);l.grid=clone(D.grid);return l
+ });
+ capacity(lines);return {active:0,lines}
+}
+function appendBook(base,extra){
+ let offset=base.lines.length;
+ capacity([...base.lines,...extra.lines]);
+ for(let line of extra.lines){
+  line.name=uniqueName(line.name,base.lines);
+  if(base.lines.some(l=>l.color===line.color))line.color=palette.find(c=>!base.lines.some(l=>l.color===c))||line.color;
+  for(let target of line.cross.targets)target.i+=offset;
+  line.xlabel=base.lines[0].xlabel;line.ylabel=base.lines[0].ylabel;line.compare=base.lines[0].compare;
+  base.lines.push(line)
+ }
+ base.active=offset+extra.active;
+ return base
+}
+function allCsv(raw=false){
+ return 'series,x,y\r\n'+book.lines.map(l=>(raw?l.orig:l.p).map(v=>l.name+','+v.join(',')).join('\r\n')).join('\r\n')
+}
+const swatch=l=>'<span class="swatch" style="--ink:'+l.color+'"></span>';
+function renderLines(){
+ const tabs=$('lineList'),targets=followers();
+ const pos=tabs.scrollLeft;
+ const html=book.lines.map((l,i)=>'<button type="button" data-line="'+i+'" class="'+(l===D?'selected ':'')+(l.visible?'':'muted')+'" style="--ink:'+l.color+'" aria-pressed="'+(l===D)+'" title="'+esc(l.name)+' · '+l.p.length+' 点'+(l.visible?'':' · 已隐藏')+'">'+swatch(l)+'<span class="lineName">'+esc(l.name)+'</span>'+(targets.some(t=>t.i===i)?icon('link',14):'')+'</button>').join('');
+ if(tabs.cache!==html){
+  tabs.innerHTML=html;tabs.cache=html;tabs.scrollLeft=pos;
+  const sel=tabs.querySelector('.selected');
+  if(sel.offsetLeft<pos||sel.offsetLeft+sel.offsetWidth>pos+tabs.clientWidth)tabs.scrollLeft=sel.offsetLeft-10
+ }
+ $('canvas').style.setProperty('--ink',D.color);
+ $('cross').classList.toggle('on',D.cross.on);
+ $('crossLabel').textContent=D.cross.on?'联动 '+targets.length+' 条':'跨线联动';
+ $('cross').title=D.cross.on?'当前线带动 '+targets.length+' 条可见折线':'设置当前线的跟随对象';
+ $('singleLabel').textContent=book.lines.length>1?'当前线':'当前折线';
+ all('[data-multi]').forEach(el=>el.hidden=book.lines.length===1);
+ $('batch').title='区间处理 · '+D.name;
+}
+$('lineList').onclick=e=>{let b=e.target.closest('[data-line]');if(b)switchLine(+b.dataset.line)};
+$('lineList').onwheel=e=>{let el=$('lineList');if(el.scrollWidth>el.clientWidth&&e.deltaY){el.scrollLeft+=e.deltaY;e.preventDefault()}};
+$('append').onclick=()=>importDialog(null,true);
+$('manage').onclick=()=>{
+ modal('管理折线','<div class="row managerHead"><span>显示</span><span>颜色</span><span>名称</span></div><div id="managers">'+
+ book.lines.map((l,i)=>'<div class="manageRow" data-row="'+i+'"><input aria-label="显示 '+esc(l.name)+'" type="checkbox" class="visible" '+(l.visible?'checked ':'')+(l===D?'disabled':'')+'><input type="color" class="color" aria-label="线条颜色" value="'+l.color+'"><input type="text" class="lineTitle" aria-label="折线名称" maxlength="60" value="'+esc(l.name)+'"><span class="sub">'+(l===D?'当前':l.p.length+' 点')+'</span><button type="button" title="移除或恢复折线" class="icon dropLine">'+icon('trash',16)+'</button></div>').join('')+
+ '</div><p class="sub">隐藏的折线暂停联动，仍会保存在项目和全部坐标中。移除操作在应用后生效，可撤销。</p><button type="button" id="duplicate" class="border">'+icon('copy')+'复制当前折线</button>','应用',()=>{
+  let rows=all('.manageRow:not(.dropped)'),names=rows.map(row=>checkName(row.querySelector('.lineTitle').value));
+  check(rows.length,'至少保留一条折线');check(new Set(names).size===names.length,'折线名称不能重复');
+  const keep=rows.map(r=>+r.dataset.row);
+  change(()=>{
+   let lines=rows.map((r,i)=>{
+    let l=book.lines[keep[i]];
+    l.name=names[i];l.visible=r.querySelector('.visible').checked;l.color=r.querySelector('.color').value;
+    l.cross.targets=l.cross.targets.filter(t=>keep.includes(t.i)).map(t=>({i:keep.indexOf(t.i),pct:t.pct}));
+    if(!l.cross.targets.length)l.cross.on=false;
+    return l
+   });
+   let active=keep.indexOf(book.active);if(active<0)active=Math.max(0,lines.findIndex(l=>l.visible));
+   lines[active].visible=true;useBook({active,lines});hover=-1;tool='edit'
+  },true,false,{preserve:true})
+ });
+ all('.dropLine').forEach(b=>b.onclick=()=>{
+  let row=b.closest('.manageRow');row.classList.toggle('dropped');b.innerHTML=icon(row.classList.contains('dropped')?'undo':'trash',16)
+ });
+ $('duplicate').onclick=()=>{
+  try{
+   let copy=clone(D);copy.cross={on:false,match:'exact',targets:[]};copy.name=D.name.slice(0,56)+' 副本';
+   copy.orig=clone(copy.p);copy.color=palette.find(c=>!book.lines.some(l=>l.color===c))||D.color;
+   change(()=>useBook(appendBook(book,{active:0,lines:[copy]})),true,false,{preserve:true});$('dialog').close()
+  }catch(e){$('error').textContent=e.message}
+ }
+};
+$('cross').onclick=()=>{
+ if(book.lines.length===1){
+  modal('跨线联动','<p>添加其他折线后，选择跟随当前线的对象、匹配方式和联动比例。</p>','添加折线',()=>setTimeout(()=>importDialog(null,true),0));return
+ }
+ let c=D.cross;
+ modal('跨线联动','<div class="row sourceLine">'+swatch(D)+'<strong>'+esc(D.name)+'</strong><span class="sub">当前编辑线</span></div>'+
+ checkbox('crossOn','编辑当前线时带动所选折线',c.on)+
+ '<label>匹配方式<select id="match"><option value="exact">相同 X · 只匹配完全相等的横坐标</option><option value="interp">按 X 插值 · 适合采样位置不同的折线</option><option value="index">相同序号 · 从各自第一个点开始匹配</option></select></label>'+
+ '<div class="row followerHeading"><span>跟随线</span><div class="grow"></div><span>Y 变化比例</span></div>'+
+ book.lines.map((l,i)=>{
+  if(l===D)return '';
+  let t=c.targets.find(v=>v.i===i);
+  return '<div class="follower" data-follower="'+i+'"><input type="checkbox" aria-label="跟随 '+esc(l.name)+'" '+(t?'checked':'')+'>'+swatch(l)+'<span class="lineName" title="'+esc(l.name)+'">'+esc(l.name)+(l.visible?'':'（隐藏）')+'</span><input type="number" aria-label="比例" min="-500" max="500" step="any" value="'+(t?.pct??100)+'">%</div>'
+ }).join('')+
+ '<p class="sub">100% 同向等量，−50% 反向一半。插值只在当前线 X 范围内进行。仅联动 Y 的变化，跳过隐藏线和锁定点，不递归传递。</p><p class="sub">拖点、微调、输入 Y 和区间运算都会联动。加点、删除和恢复原始数据仅作用于当前线。切换当前线后使用该线自己的设置。</p>','应用',()=>{
+  let targets=all('.follower').filter(r=>r.querySelector('input').checked).map(r=>{
+   let pct=r.querySelector('[type=number]').valueAsNumber;
+   check(Number.isFinite(pct)&&Math.abs(pct)<=500&&pct!==0,'请填写 −500 到 500 之间的非零比例');
+   return {i:+r.dataset.follower,pct}
+  });
+  let on=$('crossOn').checked;
+  check(!on||targets.some(t=>book.lines[t.i].visible),'请至少选择一条可见的跟随线');
+  change(()=>D.cross={on,targets,match:$('match').value})
+ });
+ $('match').value=c.match;
+ for(let r of all('.follower')){
+  let cb=r.querySelector('input');
+  cb.onchange=()=>{$('crossOn').checked=all('.follower input:checked').length>0};
+  r.querySelector('input[type=number]').oninput=()=>{cb.checked=true;$('crossOn').checked=true};
+  r.querySelector('.lineName').onclick=()=>cb.click()
+ }
+};
+
+// Interval shoulders and local smoothing are configured independently on every line.
+const falloffs={
+ cosine:['余弦',t=>(1+Math.cos(t*Math.PI))/2],
+ linear:['线性',t=>1-t],
+ gaussian:['高斯',t=>(Math.exp(-4*t*t)-Math.exp(-4))/(1-Math.exp(-4))],
+ exponential:['指数',t=>(Math.exp(-4*t)-Math.exp(-4))/(1-Math.exp(-4))],
+ slow:['先慢后快',t=>1-t*t],
+ fast:['先快后慢',t=>(1-t)**2]
+};
+const smoothingStrategies={
+ round:'圆滑过渡',
+ despike:'去孤立尖峰',
+ average:'邻点平均（原版）'
+};
+function shapeDefaults(n){
+ return {edge:{side:'none',leftCurve:'cosine',rightCurve:'cosine',leftSize:4,rightSize:4},
+ smooth:{auto:false,keep:true,includeSync:false,includeAnchor:false,strategy:'round',scope:'affected',power:50,radius:3,start:0,end:n-1}}
+}
+function restoreShape(l){
+ const defaults=shapeDefaults(l.p.length);
+ // Projects saved before strategy selection keep their original smoothing behavior.
+ if(l.smooth&&l.smooth.strategy===undefined)defaults.smooth.strategy='average';
+ // Migrate projects in which the center was explicitly unlocked.
+ if(l.smooth?.keep===false)defaults.smooth.includeAnchor=true;
+ const e=l.edge={...defaults.edge,...l.edge},s=l.smooth={...defaults.smooth,...l.smooth};
+ check(Object.hasOwn(smoothingStrategies,s.strategy),'平滑策略无效');
+ const ok=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+ check(['none','left','right','both'].includes(e.side),'衰减方向无效');
+ for(let side of ['left','right'])check(Object.hasOwn(falloffs,e[side+'Curve'])&&ok(e[side+'Size'],1,LIMIT),'衰减参数无效');
+ check(['affected','radius','selection','edges','custom','all'].includes(s.scope)&&typeof s.includeSync==='boolean'&&typeof s.includeAnchor==='boolean'&&typeof s.keep==='boolean'&&typeof s.auto==='boolean'&&ok(s.power,0,100)&&ok(s.radius,1,LIMIT)&&ok(s.start,0,l.p.length-1)&&ok(s.end,s.start,l.p.length-1),'平滑参数无效')
+}
+const sideOn=(e,side)=>e.side==='both'||e.side===side;
+function addFades(a,w){
+ const e=a.edge;
+ for(let side of ['left','right']){
+  if(!sideOn(e,side))continue;
+  const dir=side==='left'?-1:1,bound=dir===-1?a.lo:a.hi;
+  if(a.locked[bound])continue;
+  const width=e[side+'Size'],fn=falloffs[e[side+'Curve']][1];
+  for(let j=1;j<=width;j++){
+   let k=bound+dir*j;
+   if(k<0||k>=w.length||a.locked[k])break;
+   w[k]=fn(j/(width+1))
+  }
+ }
+}
+function intervalShift(dy){
+ const pivot=D.p.findIndex((v,i)=>i>=D.lo&&i<=D.hi&&!D.locked[i]);
+ check(pivot>=0,'区间中的点均已锁定');
+ if(D.locked[D.idx])D.idx=pivot;
+ const w=weights(D);
+ let p=D.p.map(([x,y],i)=>w[i]?[x,round(y+w[i]*dy)]:[x,y]);
+ if(!same(p,D.p))D.p=postMove(verify(p));
+}
+const isDecay=mode=>mode===1||mode===2;
+function keepsCenter(a,automatic){
+ if(isDecay(a.mode))return !a.smooth.includeAnchor;
+ return a.smooth.keep&&(automatic||a.smooth.strategy==='round')&&!isFollow(a.mode)
+}
+function smoothMask(a,w,automatic=false){
+ const s=a.smooth,n=a.p.length,mask=new Uint8Array(n);
+ if(isFollow(a.mode)){
+  // A single mask keeps the inner block and transitions in the same smoothing pass.
+  for(let i=1;i<n-1;i++)if(w[i]>0&&(s.includeSync||w[i]<1)&&!a.locked[i])mask[i]=1;
+  return mask
+ }
+ let lo=0,hi=n-1;
+ if(s.scope==='custom'){lo=s.start;hi=s.end}
+ if(s.scope==='radius'){lo=a.idx-s.radius;hi=a.idx+s.radius}
+ if(s.scope==='selection'){
+  if(a.mode!==4)return mask;
+  lo=a.lo+1;hi=a.hi-1
+ }
+ if(s.scope==='edges'&&a.mode!==4)return mask;
+ if(s.scope==='affected'&&a.mode===0){lo=a.idx-1;hi=a.idx+1}
+ for(let i=Math.max(1,lo);i<=Math.min(n-2,hi);i++){
+  if(a.locked[i]||(keepsCenter(a,automatic)&&i===a.idx))continue;
+  if(s.scope==='affected'&&a.mode!==0&&!w[i])continue;
+  if(s.scope==='edges'&&(!w[i]||(i>=a.lo&&i<=a.hi)))continue;
+  mask[i]=1
+ }
+ return mask
+}
+// Use simultaneous updates and horizontal distances to preserve straight segments
+// on irregular or descending samples. No pass has more than 50% neighbor weight.
+function averageNeighbors(p,mask,power){
+ if(!power)return p;
+ let current=p;
+ for(let rem=power;rem>0;rem-=50){
+  const amount=Math.min(50,rem)/100,src=current;
+  current=src.map((v,i)=>{
+   if(!mask[i])return v;
+   const [x,y]=v,[xl,yl]=src[i-1],[xr,yr]=src[i+1];
+   const target=yl+(yr-yl)*((x-xl)/(xr-xl));
+   const out=y+(target-y)*amount;
+   if(Math.abs(target-y)<=Number.EPSILON*8*Math.max(Math.abs(y),Math.abs(yl),Math.abs(yr)))return v;
+   return [x,round(out)]
+  })
+ }
+ return current
+}
+function removeSpikes(p,mask,a){
+ const amount=a.smooth.power/100;
+ const slope=(u,v)=>Math.abs((v[1]-u[1])/(v[0]-u[0]));
+ // Inspect a snapshot. A broad extremum has gradual slopes on both shoulders.
+ return p.map((v,i)=>{
+  if(!mask[i])return v;
+  const left=p[i-1],right=p[i+1],y=v[1];
+  if((y-left[1])*(y-right[1])<=0)return v;
+  const before=i>1&&!a.locked[i-1]?slope(p[i-2],left):0;
+  const after=i+2<p.length&&!a.locked[i+1]?slope(right,p[i+2]):0;
+  if(Math.min(slope(left,v),slope(v,right))<=2*Math.max(before,after))return v;
+  const target=left[1]+(right[1]-left[1])*((v[0]-left[0])/(right[0]-left[0]));
+  return [v[0],round(y+(target-y)*amount)]
+ })
+}
+function roundTransition(p,mask,a,automatic){
+ const strength=a.smooth.power/100;
+ // Three light, simultaneous passes soften free points without crossing a fixed boundary.
+ let out=p;
+ for(let j=0;j<3;j++)out=averageNeighbors(out,mask,50*strength);
+ if(!keepsCenter(a,automatic)||a.locked[a.idx])return out;
+ const center=a.idx,[x0,y0]=p[center];
+ if(center===0||center===p.length-1)return out;
+ const dl=y0-p[center-1][1],dr=y0-p[center+1][1];
+ if(dl*dr<0)return out;
+ if(!dl&&!dr){
+  // A fixed point on a flat top must not become an isolated tip.
+  for(const i of [center-1,center+1])out[i]=p[i];
+  return out
+ }
+ const sign=Math.sign(dl||dr);
+ // A pinned peak must have a horizontal tangent. Join each shoulder to the
+ // surrounding curve with a monotone cubic, stopping at the next turn or fixed point.
+ for(const dir of [-1,1]){
+  let end=center;
+  for(let j=1;j<=5;j++){
+   const i=end+dir;
+   if(i<0||i>=p.length||sign*(p[i][1]-p[end][1])>0)break;
+   end=i;
+   if(!mask[i])break
+  }
+  if(Math.abs(end-center)<2)continue;
+  const [xe,ye]=out[end],dy=ye-y0;
+  if(!dy||dy*sign>=0)continue;
+  const next=out[end+dir];
+  const slopeRatio=next&&!a.locked[end]?((next[1]-ye)/(next[0]-xe))/(dy/(xe-x0)):0;
+  // With just one free sample, use a quadratic shoulder instead of a straight midpoint.
+  const ratio=clamp(slopeRatio,Math.abs(end-center)===2?2:0,2);
+  const blend=strength*(2-strength);
+  for(let i=center+dir;i!==end;i+=dir){
+   const [x,y]=p[i],t=(x-x0)/(xe-x0);
+   const f=clamp(t*t*(3-2*t+ratio*(t-1)),0,1);
+   const target=y0+dy*f;
+   // Never pull an already rounded shoulder farther away from the fixed extremum.
+   out[i]=i===center+dir&&sign*(target-y)<=0?p[i]:[x,round(y+(target-y)*blend)]
+  }
+ }
+ return out
+}
+function smoothPoints(p,a,automatic=false,w=weights(a)){
+ const s=a.smooth;
+ if(!s.power)return p;
+ const mask=smoothMask(a,w,automatic);
+ if(s.strategy==='despike')return removeSpikes(p,mask,a);
+ if(s.strategy==='round')return roundTransition(p,mask,a,automatic);
+ return averageNeighbors(p,mask,s.power)
+}
+function postMove(p){
+ return D.smooth.auto?verify(smoothPoints(p,D,true)):p
+}
+let smoothHover=false;
+function manualSmooth(){
+ try{
+  const p=smoothPoints(D.p,D);
+  if(same(D.p,p)){notify(D.smooth.strategy==='despike'?'当前范围未检测到可处理的孤立尖峰':'当前范围没有可平滑的变化');return}
+  change(()=>{D.p=p},false,true,{skipEmpty:true})
+ }catch(e){notify(e.message)}
+}
+function profile(e){
+ const segment=(side,t)=>sideOn(e,side)?falloffs[e[side+'Curve']][1](t):0;
+ let left=[],right=[];
+ for(let j=0;j<=30;j++){
+  left.push([4+32*j/30,21-16*segment('left',1-j/30)]);
+  right.push([70+32*j/30,21-16*segment('right',j/30)])
+ }
+ const line=[...left,[36,5],[70,5],...right].map(([x,y])=>x+','+y.toFixed(2)).join(' ');
+ return '<polygon points="4,21 '+line+' 102,21" fill="#e7edff"/><polyline points="'+line+'" fill="none" stroke="#325fee" stroke-width="1.7" stroke-linejoin="round"/><path d="M36 6V22M70 6V22" stroke="#9ab0f6" stroke-dasharray="2 2"/>'
+}
+$('strategy').innerHTML=Object.entries(smoothingStrategies).map(([value,name])=>'<option value="'+value+'">'+name+'</option>').join('');
+$('strategy').onchange=e=>{D.smooth.strategy=e.target.value;setShape()};
+function strategyInfo(s,floating){
+ const rounded=s.strategy==='round',spikes=s.strategy==='despike',pinned=keepsCenter(D,true);
+ $('strategy').value=s.strategy;
+ $('keepAnchor').disabled=!s.auto&&!rounded;
+ $('keepText').textContent=rounded?'保留中心点':'保留拖动点';
+ $('keepAnchor').parentElement.title=rounded?'手动和自动平滑都保留选中点的 Y 值':'仅在移动后自动平滑时保持拖动点的坐标';
+ const hint=rounded
+  ?floating?(s.includeSync?'同步区与过渡区一起平滑，中心高度可变。':'只平滑外圈，保持同步区原有形状。')
+    :pinned?'固定中心高度，修圆峰顶或谷底两侧。':'柔化局部起伏，允许峰高变化。'
+  :spikes?'只削弱孤立突起和凹陷，保留宽峰。':'按左右邻点取平均，减小局部起伏。';
+ $('strategyHint').textContent=hint;
+ const path=rounded&&pinned?'M2 22 C17 22 17 4 30 4 S43 22 58 22':spikes?'M2 22 Q30 16 58 22':rounded?'M2 22 C15 22 21 11 30 11 S45 22 58 22':'M2 22 L18 18 30 9 42 18 58 22';
+ $('strategyGraph').innerHTML='<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M2 22L18 20 30 4 42 20 58 22" stroke="#98a6be" stroke-width="1.5" stroke-dasharray="3 3"/><path d="'+path+'" stroke="#008b76" stroke-width="2"/></g>'
+}
+function updateShape(w){
+ let e=D.edge,s=D.smooth;
+ const floating=isFollow(D.mode);
+ $('scope').parentElement.hidden=floating;
+ $('keepAnchor').parentElement.hidden=floating||isDecay(D.mode);
+ $('includeSync').parentElement.hidden=!floating;
+ $('includeSync').checked=s.includeSync;
+ $('includeAnchor').parentElement.hidden=!isDecay(D.mode);
+ $('includeAnchor').checked=s.includeAnchor;
+ $('outerHint').hidden=!floating;
+ $('smoothLabel').textContent=floating?(s.includeSync?'整体平滑':'外圈平滑'):'平滑';
+ all('[data-side]').forEach(b=>b.classList.toggle('on',b.dataset.side===e.side));
+ $('edgeGraph').innerHTML=profile(e);
+ for(let side of ['left','right']){
+  $(side+'Row').hidden=!sideOn(e,side);
+  $(side+'Curve').value=e[side+'Curve'];
+  $(side+'Size').value=e[side+'Size'];
+ }
+ $('from').max=$('to').max=$('smoothLo').max=$('smoothHi').max=D.p.length;
+ $('afterMove').checked=s.auto;$('keepAnchor').checked=s.keep;
+ strategyInfo(s,floating);
+ $('scope').value=s.scope;$('smoothPower').value=s.power;
+ $('powerText').textContent=s.power+'%';
+ $('smoothPower').style.setProperty('--val',s.power+'%');
+ $('smoothLo').value=s.start+1;$('smoothHi').value=s.end+1;
+ $('smoothRadius').value=s.radius;
+ $('smoothCustom').hidden=floating||s.scope!=='custom';
+ $('smoothRadiusRow').hidden=floating||s.scope!=='radius';
+ const mask=smoothMask(D,w),count=mask.reduce((n,x)=>n+x,0);
+ const autoCount=s.auto?smoothMask(D,w,true).reduce((n,x)=>n+x,0):0;
+ const rangeOnly=['edges','selection'].includes(s.scope);
+ $('scopeHint').textContent=rangeOnly&&D.mode!==4?'请先框选':s.scope==='edges'&&e.side==='none'?'未开衰减':count+' 点';
+ $('smoothOnce').disabled=!s.power||!count;
+ if(floating)$('outerHint').textContent=count+' 点';
+ $('smoothPanel').classList.toggle('automatic',s.auto);
+ $('smoothOnce').title=count?'悬停预览，点击一次执行一次 (M)':'范围内没有可调整的点，请改变范围或解除锁定';
+ if(tool==='edit'&&D.mode===4)$('tip').textContent='蓝色区间等量移动'+(e.side==='none'?'':' · 渐变区衰减')+' · 拖动上方手柄调整范围';
+ if(s.auto&&tool==='edit')$('stats').textContent='移动后平滑 · '+(s.power?autoCount:0)+' 点';
+ $('smoothKey').hidden=!s.auto||!s.power||!autoCount;
+ if(smoothHover&&!$('smoothOnce').disabled)$('tip').textContent='绿色虚线预览平滑结果 · 点击执行一次';
+}
+function setShape(){update();save()}
+for(const side of ['left','right']){
+ const key=side+'Curve';
+ $(key).innerHTML=Object.entries(falloffs).map(([v,[name]])=>'<option value="'+v+'">'+name+'</option>').join('');
+ $(key).onchange=e=>{D.edge[key]=e.target.value;setShape()}
+}
+all('[data-side]').forEach(b=>b.onclick=()=>{D.edge.side=b.dataset.side;setShape()});
+for(const id of ['leftSize','rightSize','smoothRadius','smoothLo','smoothHi']){
+ const el=$(id);
+ el.onchange=()=>{
+  const n=el.valueAsNumber;
+  if(!Number.isInteger(n)||n<1||n>+el.max){notify('请输入 1 到 '+el.max+' 的整数');update();return}
+  if(id==='smoothRadius')D.smooth.radius=n;
+  else if(id==='smoothLo'){D.smooth.start=n-1;D.smooth.end=Math.max(D.smooth.end,n-1)}
+  else if(id==='smoothHi'){D.smooth.end=n-1;D.smooth.start=Math.min(D.smooth.start,n-1)}
+  else D.edge[id]=n;
+  setShape()
+ };
+ el.onkeydown=e=>{if(e.key==='Enter')el.blur();if(e.key==='Escape'){update();el.blur()}}
+}
+$('applyShift').onclick=()=>{
+ try{
+  const dy=numeric($('offsetY').value,'平移量');check(dy!==0,'请输入非零平移量');
+  change(()=>intervalShift(dy),false,true)
+ }catch(e){notify(e.message)}
+};
+$('offsetY').onkeydown=e=>{if(e.key==='Enter')$('applyShift').click()};
+$('scope').onchange=e=>{D.smooth.scope=e.target.value;setShape()};
+$('smoothPower').oninput=e=>{D.smooth.power=+e.target.value;setShape()};
+$('afterMove').onchange=e=>{D.smooth.auto=e.target.checked;setShape()};
+$('keepAnchor').onchange=e=>{D.smooth.keep=e.target.checked;setShape()};
+for(const id of ['includeSync','includeAnchor']){
+ $(id).onchange=e=>{D.smooth[id]=e.target.checked;setShape()}
+}
+$('smoothOnce').onclick=manualSmooth;
+$('smoothOnce').onmouseenter=()=>{
+ if($('smoothOnce').disabled)return;
+ smoothHover=true;$('tip').textContent='绿色虚线预览平滑结果 · 点击执行一次';draw()
+};
+$('smoothOnce').onmouseleave=()=>{
+ if(!smoothHover)return;
+ smoothHover=false;
+ if(!drag)update()
+};
+
+// Standalone ZIP (stored entries) for offline use. Project limits keep offsets below 4 GiB.
+function csvArchive(lines){
+ const encoder=new TextEncoder(),files=[],directory=[],names=new Set();
+ const table=Uint32Array.from({length:256},(_,i)=>{
+  for(let bit=0;bit<8;bit++)i=(i>>>1)^((i&1)?0xedb88320:0);
+  return i
+ });
+ const now=new Date(),date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+ const time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1);
+ let offset=0,dirLength=0;
+ for(const line of lines){
+  let base=line.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[ .]+$/g,'')||'折线';
+  if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(base))base='_'+base;
+  let name=base;
+  for(let n=2;names.has(name.toLowerCase());n++)name=base+' ('+n+')';
+  names.add(name.toLowerCase());
+  const path=encoder.encode(name+'.csv'),data=encoder.encode('\uFEFF'+csv(line.p));
+  let crc=0xffffffff;
+  for(const byte of data)crc=(crc>>>8)^table[(crc^byte)&255];
+  const local=new DataView(new ArrayBuffer(30)),entry=new DataView(new ArrayBuffer(46));
+  local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);local.setUint16(6,0x800,true);
+  local.setUint16(10,time,true);local.setUint16(12,date,true);local.setUint32(14,~crc,true);
+  local.setUint32(18,data.length,true);local.setUint32(22,data.length,true);local.setUint16(26,path.length,true);
+  entry.setUint32(0,0x02014b50,true);entry.setUint16(4,20,true);
+  new Uint8Array(entry.buffer).set(new Uint8Array(local.buffer,4),6);
+  entry.setUint32(42,offset,true);
+  files.push(local,path,data);directory.push(entry,path);
+  offset+=30+path.length+data.length;dirLength+=46+path.length
+ }
+ const end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,lines.length,true);end.setUint16(10,lines.length,true);
+ end.setUint32(12,dirLength,true);end.setUint32(16,offset,true);
+ return new Blob([...files,...directory,end],{type:'application/zip'})
+}
+
+function modal(title,html,ok,submit){
+ $('ok').disabled=false;
+ $('title').textContent=title;$('fields').innerHTML=html;$('ok').textContent=ok;
+ $('error').textContent='';$('cancel').hidden=!submit;
+ $('form').onsubmit=e=>{
+  e.preventDefault();
+  try{submit?.();$('dialog').close()}catch(err){$('error').textContent=err.message}
+ };
+ $('dialog').showModal()
+}
+$('cancel').onclick=$('close').onclick=()=>$('dialog').close();
+const field=(id,label,value,n=60)=>'<label>'+label+'<input id="'+id+'" type="text" maxlength="'+n+'" value="'+esc(value)+'" required></label>';
+$('rename').onclick=()=>modal('折线名称',field('newname','名称',D.name),'保存',()=>{
+ let v=checkName($('newname').value);check(!book.lines.some(l=>l!==D&&l.name===v),'折线名称已存在');change(()=>D.name=v)
+});
+$('axes').onclick=()=>{
+ const ids=['xmin','xmax','ymin','ymax'],full=extent();
+ const pair=(a,b)=>'<div class="pair">'+a+b+'</div>';
+ const limits=(axis,i)=>pair(field(ids[i],axis+' 最小值',view[i],32),field(ids[i+1],axis+' 最大值',view[i+1],32));
+ modal('坐标轴',pair(field('xl','横轴名称与单位',D.xlabel,24),field('yl','纵轴名称与单位',D.ylabel,24))+
+  limits('X',0)+limits('Y',2)+pair(...['X','Y'].map(a=>'<label class="checkline"><input id="pin'+a+'" type="checkbox">锁定 '+a+' 轴显示范围</label>'))+
+  '<button class="small" type="button" id="resetViewBounds">填入完整范围</button><p class="sub">锁定范围对所有折线生效，按 F 仅复位未锁定的轴。取消勾选后可修改范围。</p>','应用',()=>{
+   const x=$('xl').value.trim(),y=$('yl').value.trim();check(x&&y,'请填写轴名');
+   const next=ids.map(id=>numeric($(id).value,'坐标轴范围'));
+   for(const i of [0,2]){
+    const a=next[i],b=next[i+1],axis=i?'Y':'X';
+    check(b>a,axis+' 轴最大值应大于最小值');
+    check(b-a>Math.max(Math.abs(a),Math.abs(b))*Number.EPSILON*16,axis+' 轴范围太小，请扩大范围')
+   }
+   if(book.lines.some(l=>l.xlabel!==x||l.ylabel!==y))change(()=>{for(let l of book.lines){l.xlabel=x;l.ylabel=y}});
+   viewLocks.x=$('pinX').checked?next.slice(0,2):null;
+   viewLocks.y=$('pinY').checked?next.slice(2):null;
+   view=next;hover=-1;update();save()
+  });
+ const sync=()=>{
+  ids.forEach((id,i)=>$(id).disabled=$(i<2?'pinX':'pinY').checked);
+  $('resetViewBounds').disabled=$('pinX').checked&&$('pinY').checked
+ };
+ for(const a of ['X','Y']){
+  const pin=$('pin'+a);pin.checked=!!viewLocks[a.toLowerCase()];pin.onchange=sync
+ }
+ sync();
+ $('resetViewBounds').onclick=()=>ids.forEach((id,i)=>{if(!$(id).disabled)$(id).value=full[i]})
+};
+$('index').onclick=()=>modal('跳转到数据点',field('idx','序号（1 至 '+D.p.length+'）',D.idx+1,7),'定位',()=>{
+ let i=+$('idx').value-1;rangeCheck(i,i);selectPoint(i)
+});
+$('reset').onclick=()=>modal('恢复当前折线','<p>仅恢复「'+esc(D.name)+'」导入时的所有点并解除锁定。可以撤销这次操作。</p>','恢复',()=>{
+ change(()=>{D.p=clone(D.orig);D.idx=Math.min(D.idx,last());D.locked=D.p.map(()=>false);resetRange()},true,false,{preserve:true})
+});
+$('help').onclick=()=>modal('操作说明',
+ '<p><strong>锁定显示范围</strong><br>在「坐标轴」旁点击 X、Y 小锁，固定当前轴的上下限。编辑、切换折线、撤销及缩放时都保留范围。若数据落在视图外，解锁后按 F 查看全图。锁定设置随本地会话保存，导出的项目不带这些视图设置。</p>'+
+ '<p><strong>框选放大（Z）</strong><br>拖出矩形，松开后放大并回到编辑工具。只锁定一个轴时，框选只放大另一轴。Esc 取消。框选放大不会移动数据点。</p>'+
+ '<p><strong>命名与批量文件</strong><br>点击顶部线名修改当前线，或在「折线管理」中一起改名。导入可多选文件，也能直接拖入。导出全部折线时，可选合并 CSV 或 ZIP 分文件，两者都包含隐藏折线。</p>'+
+ '<p><strong>坐标轴范围条</strong><br>下方的横条显示当前折线缩略图，右侧的竖条显示各高度的点数分布。拖两端调整显示范围，拖中间平移，点灰色区域跳转。滚轮在条上只缩放该轴，双击条复位该轴，按 F 复位未锁定轴。范围条只改变视图，不改变坐标，也不会出现在导出的图片中。</p>'+
+ '<p><strong>非对称随点平移（Shift + B）</strong><br>点一下折线上的点选定中心。拖图上方的蓝色方块调同步点数，绿色菱形调外侧衰减点数。调整同步时保留衰减宽度，拖动手柄只改范围，按 Esc 可取消。两项都设为 0 可关闭一侧。左右按图中位置计算，遇到锁定点或线端会截短，换点后仍沿用设置。直接拖动其他点即可换中心并移动。</p>'+
+ '<p><strong>随点平移（B）</strong><br>点选中心后，拖上方蓝色方块调整同步半径，拖绿色菱形调整过渡宽度。拖动任一侧，两侧按相同点数变化。按住任意未锁定点拖动即可换中心并移动。实心点与中心等量移动，两边浅色点按余弦逐渐减弱，遇到锁定点或线端停止。默认只平滑过渡区。勾选「包含同步区」，两种随点平移都会同时平滑中心点、同步区和过渡区。启用吸附时，计算完成后逐点对齐网格，实际位移可能有舍入差异。</p>'+
+ '<p><strong>框选平移</strong><br>横向框选连续点，拖动上方蓝色手柄可改范围。拖动区间内的点，或输入 ΔY 后点「平移区间」。左右衰减从选区外的第一点开始，按点数计算，遇到锁定点停止。关闭衰减时只移动选区。</p>'+
+ '<p><strong>连续平滑</strong><br>在联动设置中选择范围和强度。悬停「平滑一次」可预览，点击或按 M 重复处理。绿线标出处理范围。仅调整 Y，保留整条线的首尾和锁定点。「仅选区内部」还会保留选区两端。单点编辑时「跟随联动范围」包括左右各一邻点。</p>'+
+ '<p><strong>平滑策略</strong><br>「圆滑过渡」适合平滑衰减后的峰顶和谷底。勾选「保留中心点」后，手动和自动平滑都会固定当前点。遇到峰谷时，在可编辑的两侧各用最多 4 个点修圆转折。取消勾选可让峰高一起变化。平滑衰减和线性衰减默认固定拖动点。勾选「包含拖动点」后，三种策略都可处理选定范围内的拖动点，峰高可能改变。</p>'+
+ '<p><strong>去孤立尖峰</strong><br>仅对左右斜率绝对值都超过外侧斜率两倍的单点峰谷进行插值修正。强度 100% 时移动到两邻点的连线上。真实窄峰也可能符合条件，建议先悬停预览。已有项目沿用「邻点平均（原版）」，可自行切换。</p>'+
+ '<p><strong>移动后平滑</strong><br>拖动、输入坐标、微调或平移区间后自动执行一次，和移动一起撤销。「包含同步区」和「包含拖动点」同时适用于手动与自动平滑。其他模式里的「保留拖动点」只对自动平滑生效。启用吸附时，最终对齐可能形成台阶，可减小步长或按 Alt 拖动对照。</p>'+
+ '<p><strong>多条折线</strong><br>点顶部线名切换当前线，只有当前线可拖动。点 + 追加数据，点管理可改名、换色、隐藏、复制或移除。原始折线开关用于对照所有可见折线。</p>'+
+ '<p><strong>跨线联动</strong><br>每条线可设置自己的跟随线。按 X 插值时，使用编辑前的横坐标在相邻点间线性插值 Y 变化量，不外推。联动以吸附前的变化量计算，最后再逐点对齐，最终变化比例可能因舍入略有不同。</p>'+
+ '<p><strong>吸附与精度</strong><br>点击磁铁或按 G 开关 Y 吸附。「吸附设置」可分别指定 X、Y 的步长、起点或数值列表，选择最近值、向下或向上取值。默认在所有计算结束后对齐改动的坐标。按住 Alt 拖动或加点可临时跳过。若 X 吸附导致重复或折返，本次修改会取消。</p>'+
+ '<p><strong>已有坐标</strong><br>导入、还原、撤销和重做均保留原值。要对齐已有点，在「吸附设置」中选择当前点、当前选区或整条线。此操作仅作用于当前线，跳过锁定点和固定的 X。显示小数位不改变导出数据。</p>'+
+ '<p><strong>扩展半径</strong><br>滑条覆盖 1 到 15 点。输入更大整数时闪电条亮起，衰减仍按输入的半径计算。实际影响范围受折线端点和锁定点限制。</p>'+
+ '<p><strong>拖动与精确调整</strong><br>拖动圆点或在右侧输入坐标，都会使用当前联动设置。默认固定 X，取消后可左右拖动，X 不能越过相邻点。</p>'+
+ '<p><strong>联动范围</strong><br>半径按点数计算，强度只影响邻点。平滑衰减使用余弦权重。左、右按图中位置计算，局部联动遇到锁定点就停止。区间和整线移动会跳过锁定点。</p>'+
+ '<p><strong>区间处理</strong><br>用于拉直、翻转、缩放、锁定等操作。Y 整体偏移沿用区间平移的边缘及自动平滑设置。</p>'+
+ '<p><strong>快捷键</strong><br>← → 切换点，↑ ↓ 微调 Y，Shift 加快。Delete 删除，Esc 退出工具，F 复位，Ctrl+Z 撤销，Ctrl+Y 重做。</p>'+
+ '<p><strong>保存</strong><br>本机浏览器保留最近一次编辑。导出项目可保留原始数据、锁定点和联动参数。撤销历史仅本次打开有效。</p>','知道了');
+$('batch').onclick=()=>{
+ let a=D.mode===4?D.lo:D.mode===5?0:Math.max(0,D.idx-D.r),b=D.mode===4?D.hi:D.mode===5?last():Math.min(last(),D.idx+D.r);
+ if(isFollow(D.mode)){const w=weights(D);if(w[D.idx]){a=w.indexOf(1);b=w.lastIndexOf(1)}else a=b=D.idx}
+ modal('区间处理',(followers().length?'<div class="sub" id="batchFollowers">当前线 '+esc(D.name)+' · Y 变化将同步到 '+followers().length+' 条跟随线</div>':'')+'<div class="pair">'+field('a','起始序号',a+1,7)+field('b','结束序号',b+1,7)+'</div>'+
+ '<button type="button" class="small" id="wholeRange">选择全部点</button>'+
+ '<label>处理方式<select id="op"><option value="line">两端之间拉直</option><option value="grid">Y 网格对齐</option><option value="mirror">上下翻转</option><option value="add">Y 整体偏移</option><option value="scale">Y 乘以系数</option><option value="flat">设为同一 Y</option><option value="ends">只锁定两个端点，保留已有锁定</option><option value="lock">锁定区间</option><option value="unlock">解锁区间</option></select></label>'+
+ '<div id="arg"></div><p id="explain"></p>','应用',()=>{
+  let lo=+$('a').value-1,hi=+$('b').value-1;rangeCheck(lo,hi);
+  let op=$('op').value,val=$('val')?numeric($('val').value):0;
+  if(op==='line')check(hi-lo>=2,'拉直至少需要三个点');
+  if(op==='grid')check(val>0,'Y 步长必须大于 0');
+  change(()=>{
+   let p=clone(D.p),anchor=lo;
+   if(op==='add'){
+    D.idx=clamp(D.idx,lo,hi);D.lo=lo;D.hi=hi;D.mode=4;intervalShift(val)
+   }else if(op==='line'){
+    for(let end=lo+1;end<=hi;end++)if(end===hi||D.locked[end]){
+     for(let i=anchor+1;i<end;i++){
+      let [x]=p[i],u=anchor,v=end;
+      let yy=p[u][1]+(x-p[u][0])/(p[v][0]-p[u][0])*(p[v][1]-p[u][1]);
+      D.p[i][1]=round(yy)
+     }
+     anchor=end;
+    }
+   }else for(let i=lo;i<=hi;i++){
+    if(op==='ends'){if(i===lo||i===hi)D.locked[i]=true;continue}
+    if(op==='lock'||op==='unlock'){D.locked[i]=op==='lock';continue}
+    if(D.locked[i])continue;
+    if(op==='grid')continue;
+    if(op==='mirror'){D.p[i][1]=round(2*val-p[i][1]);continue}
+    let y=p[i][1];D.p[i][1]=op==='flat'?val:round(y*val)
+   }
+   D.idx=clamp(D.idx,lo,hi);D.lo=lo;D.hi=hi;D.mode=4;tool='edit';
+  },true,!['ends','lock','unlock','grid'].includes(op),op==='grid'?{force:{lo,hi,y:true,x:false},grid:{...D.grid,enabled:true,yKind:'step',step:val,yRule:'nearest'}}:{})
+ });
+ $('wholeRange').onclick=()=>{$('a').value=1;$('b').value=last()+1};
+ ($('op').onchange=()=>{
+  let op=$('op').value;
+  if($('batchFollowers'))$('batchFollowers').hidden=['grid','ends','lock','unlock'].includes(op);
+  $('arg').innerHTML=({grid:field('val','本次 Y 步长',D.grid.step),mirror:field('val','对称轴 Y',D.p[D.idx][1]),add:field('val','偏移量',0),scale:field('val','系数',1),flat:field('val','目标值',D.p[D.idx][1])})[op]||'';
+  $('explain').textContent=({grid:'仅对当前线生效。以 '+D.grid.origin+' 为起点，按本次步长对齐最近网格，跳过锁定点。',mirror:'未锁定的点将绕指定水平线翻转。',ends:'锁定所选区间的首尾点，不改变其他点。',add:'沿用区间平移设置。边缘衰减'+(D.edge.side==='none'?'已关闭':'已开启')+'，移动后平滑'+(D.smooth.auto?'已开启':'已关闭')+'。',line:'在端点和锁定点之间按 X 线性插值。连续平滑可在「联动设置」中操作。',lock:'锁定后无法移动或删除这些点。',unlock:'恢复区间内所有点的编辑权限。'})[op]||'只调整区间内未锁定的点。'
+ })()
+};
+const sample='x,对照组,处理组 A,处理组 B\n'+[12,15,13,17,24,31,30,28,21,19,21,30,37,42,35,30,26,28,30,29,33].map((v,i)=>[i,v,round(v*.6+17+[1,3,-1,0][i%4]),round(v*.4+1+[0,-1,2][i%3])].join(',')).join('\n');
+function importDialog(files,append=false){
+ modal('导入数据','<div id="importModes" class="row segmented"><button type="button" id="replaceMode">替换全部</button><button type="button" id="appendMode">追加折线</button></div>'+
+ '<div class="row"><button type="button" class="border" id="browse">'+icon('file')+'选择文件（可多选）</button><input type="file" multiple id="file" accept=".csv,.txt,.tsv,.json"><button type="button" id="example">多线示例</button></div>'+
+ '<div class="guideBox"><div><strong>用 AI 整理坐标</strong><div class="sub">把引导文件和数据发给 AI，再粘贴返回的 CSV。</div></div><button type="button" id="guideDownload">'+icon('export',16)+'下载 AI 引导文件</button></div>'+
+ '<label>粘贴坐标或项目 JSON<textarea id="paste" spellcheck="false" rows="7" placeholder="series,x,y&#10;A,0,1.2&#10;A,1,2.3&#10;B,0,2.4&#10;B,1,3.1"></textarea></label>'+
+ '<div class="sub" id="info"></div><p class="sub" id="importHints">单线用 x,y。多线用 series,x,y，或共用 X 的宽表 x,A,B。每条线的 X 须严格递增或递减。最多 12 条，每条 50000 点，合计 200000 点。</p><p class="sub" id="impact"></p>','导入',()=>{
+  let next=parsed||parseLines((fullText||$('paste').value).trim(),filename);
+  const n=next.lines.length,points=next.lines.reduce((s,l)=>s+l.p.length,0);
+  change(()=>{useBook(append?appendBook(book,next):next);tool='edit';hover=-1},true,false,{preserve:true});
+  notify('已导入 '+n+' 条折线，共 '+points+' 个点')
+ });
+ $('guideDownload').onclick=downloadGuide;
+ let filename='导入的折线',area=$('paste'),fullText='',parsed=null,readId=0;
+ function setMode(v){
+  append=v;$('replaceMode').classList.toggle('on',!v);$('appendMode').classList.toggle('on',v);
+  $('impact').textContent=v?'保留现有折线，同名的新折线自动加序号。':'将替换当前项目中的全部折线，可用 Ctrl+Z 撤销。'
+ }
+ $('replaceMode').onclick=()=>setMode(false);$('appendMode').onclick=()=>setMode(true);setMode(append);
+ function setText(s){
+  fullText=s.length>30000?s:'';
+  area.readOnly=!!fullText;
+  area.value=fullText?s.slice(0,1200).split(/\r?\n/).slice(0,10).join('\n'):s;
+  preview()
+ }
+ area.onpaste=e=>{
+  let s=e.clipboardData.getData('text');
+  if(area.readOnly||fullText||s.length>30000){e.preventDefault();readId++;$('ok').disabled=false;setText(s)}
+ };
+ area.loadText=setText;
+ function info(){
+  $('info').textContent=(fullText?'部分预览。':'')+'共 '+parsed.lines.length+' 条 · '+parsed.lines.map(l=>l.name+' '+l.p.length+' 点').join(' / ');$('error').textContent=''
+ }
+ function preview(){
+  let s=(fullText||area.value).trim();parsed=null;
+  try{parsed=parseLines(s,filename);info()}
+  catch(e){$('info').textContent='';$('error').textContent=s?e.message:''}
+ }
+ async function read(list){
+  if(!list?.length)return;
+  let id=++readId;
+  $('ok').disabled=true;parsed=null;area.value='';fullText='';area.readOnly=true;
+  try{
+   check(list.length<=12&&Array.from(list).reduce((n,f)=>n+f.size,0)<=48000000,'请一次选择最多 12 个文件，总大小不超过 48 MB');
+   let data=null;
+   for(let f of list){
+    let s=await f.text();if(area!==$('paste')||id!==readId)return;
+    filename=f.name.replace(/\.[^.]+$/,'').slice(0,60)||'导入的折线';
+    if(list.length===1){setText(s);return}
+    try{let b=parseLines(s,filename);data=data?appendBook(data,b):b}catch(e){throw Error(f.name+' · '+e.message)}
+   }
+   data.active=data.lines.findIndex(l=>l.visible);parsed=data;
+   area.value=data.lines.map(l=>l.name+' · '+l.p.length+' 点').join('\n');info()
+  }catch(e){if(area===$('paste')&&id===readId){$('error').textContent=e.message;$('info').textContent='';area.readOnly=false}}
+  finally{if(area===$('paste')&&id===readId)$('ok').disabled=false}
+ }
+ $('browse').onclick=()=>$('file').click();
+ $('file').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';read(files)};
+ $('example').onclick=()=>{readId++;$('ok').disabled=false;filename='示例坐标';setText(sample)};
+ area.oninput=preview;
+ if(files)read(files);else area.focus()
+}
+$('load').onclick=()=>importDialog();
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();let files=Array.from(e.dataTransfer.files);if(!files.length)return;let append=$('dialog').open&&$('appendMode')?.classList.contains('on');if($('dialog').open)$('dialog').close();importDialog(files,append)};
+document.onpaste=e=>{
+ if($('dialog').open||e.target.matches('input,textarea'))return;
+ let s=e.clipboardData.getData('text');if(!s)return;
+ e.preventDefault();importDialog();$('paste').loadText(s)
+};
+const aiGuide="折线图坐标输出规范\n\n请根据用户的要求提供一条或多条折线的坐标。数据完整时，只输出一份可直接保存为 UTF-8 CSV 的纯文本。先确定有几条折线，再选择相应的表头。不要同时输出多种格式。\n\n一条折线\n第一行固定写 x,y。从第二行起，每行写一个点的横坐标和纵坐标。需要保留折线名称时，也可以使用下方带名称的三列格式。\n\n多条折线\n默认使用三列长表。第一行固定写 series,x,y。每个数据行依次写折线名称、横坐标、纵坐标。每行都要填写名称，不要合并或留空。按用户给出的折线顺序分组，每条线的点连续排列。只写一次表头，各组之间不加空行。\n不同折线的点数、X 范围、采样间距和排列方向可以不同。不要为了凑齐行数而补点、删点或插值。不同线可以出现相同的 X。若用户要求逐点对应，应先核对各线的 X 是否一致。\n\n共用横坐标的可选格式\n仅在用户指定宽表且所有折线的 X 数值、数量和顺序完全一致时，使用宽表。首列名为 x，其余列名是各条折线的名称。每行先写一个 X，再按表头顺序依次写各线在该 X 处的 Y。不要用空单元格、0 或其他占位符补齐不同的 X 序列。\n\n名称和数值\n1. 每条线使用一个唯一且固定的名称，保留用户给定的大小写。用户未提供名称时，按给定顺序命名为折线1、折线2等。名称长度为 1 至 60 个字符，不含首尾空格、逗号、分号、双引号、制表符或换行，不能以 =、+、-、@ 开头。遇到重名或不符合要求的名称，先请用户确认新名称。\n2. 所有列使用半角逗号分隔。坐标使用有限实数，可写负数、小数和科学计数法，例如 -0.25、0、1.2e-5。小数点使用英文句点。不要添加单位、千位分隔符、百分号或引号。\n3. 每条线按实际连线顺序输出。线内 X 必须全程严格递增或全程严格递减，间距可以不等。Y 可以重复或上下波动。每份数据含 1 至 12 条线，每条线含 2 至 50000 个点，总计不超过 200000 个点。\n4. 只输出表头和数据行。不要添加标题、序号列、说明、空行、Markdown 表格、代码围栏或省略号。不要在坐标中添加颜色、联动比例、显示精度等设置。\n\n数据保真和异常处理\n• 抄录已有数据时，保留各线的名称、点数、顺序、单位尺度和数值精度。未经要求，不排序、不平滑、不对齐网格、不合并重复点、不改动其他折线。\n• 仅在用户明确要求估读或模拟时生成近似数据。不得把估读值或模拟值当作实测值。生成示意数据时，逐条遵守用户指定的范围、点数、步长、端点和关键点。等间距且包含两端时，步长为（终点 x − 起点 x）÷（点数 − 1）。保留足够精度，避免舍入造成重复 X。\n• 若同一条线内的 X 重复或折返、坐标缺失、轴的单位彼此不兼容、点数超限或要求冲突，请先指出所涉及的折线和具体问题，请用户确认后再输出数据。不要用 0、NaN 或无穷大代替缺失值。\n\n输出前检查\n核对表头、每行列数、折线名称和总条数。逐条检查点数、X 方向、端点、关键点及数值精度。不要输出检查过程。\n\n格式示例\n以下示例各自独立，仅展示格式。实际回复只选择一种格式，并使用用户要求的数据。\n\n单线示例\n\nx,y\n0,1.25\n0.5,2.1\n1,1.75\n1.5,0\n2,-0.25\n\n多线长表示例\n\nseries,x,y\n对照组,0,1.25\n对照组,0.5,2.1\n对照组,1,1.75\n处理组,0,1.4\n处理组,0.25,1.85\n处理组,0.75,2.45\n处理组,1,1.95\n\n共用横坐标的宽表示例\n\nx,对照组,处理组\n0,1.25,1.4\n0.5,2.1,2.45\n1,1.75,1.95\n";
+function downloadGuide(){
+ download(new Blob([aiGuide],{type:'text/plain;charset=utf-8'}),'.txt','折线图坐标输出规范')
+}
+function download(blob,ext,name=D.name){
+ let url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.download=name.replace(/[<>:"/\\|?*]/g,'_')+ext;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+async function output(k){
+ $('menu').hidden=true;
+ try{
+  if(k==='guide')return downloadGuide();
+  if(k==='copy'){
+   let s=csv(D.p);
+   try{await navigator.clipboard.writeText(s);notify('已复制 '+D.p.length+' 个点')}
+   catch{modal('复制坐标','<textarea id="manual" rows="9" readonly></textarea><p>按 Ctrl+C 复制所选内容。</p>','关闭');$('manual').value=s;$('manual').select()}
+  }else if(k==='all'||k==='allraw')download(new Blob(['\uFEFF',allCsv(k==='allraw')],{type:'text/csv;charset=utf-8'}),k==='all'?'_全部.csv':'_全部原始.csv');
+  else if(k==='split')download(csvArchive(book.lines),'_分折线.zip')
+  else if(k==='json')download(new Blob([project()],{type:'application/json'}),'.json');
+  else if(k==='csv'||k==='raw')download(new Blob([csv(k==='raw'?D.orig:D.p)],{type:'text/csv;charset=utf-8'}),k==='raw'?'_原始.csv':'.csv');
+  else{
+   let svg=new Blob([draw(true)],{type:'image/svg+xml;charset=utf-8'});
+   if(k==='svg')return download(svg,'.svg');
+   let url=URL.createObjectURL(svg),img=new Image();
+   try{
+    img.src=url;await img.decode();let canvas=document.createElement('canvas');
+    canvas.width=img.width*3;canvas.height=img.height*3;
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    let blob=await new Promise(resolve=>canvas.toBlob(resolve));check(blob,'图片生成失败');download(blob,'.png')
+   }finally{URL.revokeObjectURL(url)}
+  }
+ }catch(e){notify(e.message)}
+}
+$('copy').onclick=()=>output('copy');
+$('export').onclick=()=>$('menu').hidden=!$('menu').hidden;
+all('[data-out]').forEach(b=>b.onclick=()=>output(b.dataset.out));
+document.addEventListener('click',e=>{if(!e.target.closest('.relative'))$('menu').hidden=true});
+useBook({active:0,lines:[prepareLine(demo(),0)]});
+try{let cached=localStorage.getItem(KEY);if(cached){const file=JSON.parse(cached);useBook(loadBook(file));restoreViewLocks(file.viewLocks)}}catch{storageFailed=true}
+new ResizeObserver(()=>{draw();sheet()}).observe(plot);
+update(true);
+if(storageFailed)$('save').textContent='请导出项目保存';else save();
+window.addEventListener('pagehide',()=>{try{if(!storageFailed&&!drag)localStorage.setItem(KEY,project(true))}catch{}});
+</script>
+</body></html>

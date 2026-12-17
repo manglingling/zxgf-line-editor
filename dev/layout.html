@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>折线工坊 · 折线图编辑器</title>
+<style>/*STYLES*/</style></head>
+<body>
+<header><div class="brand"><svg height="34" width="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#325cef"/><path d="M5 23 13 13 20 19 29 9" stroke="white" stroke-width="2.3" fill="none" stroke-linejoin="round"/><g fill="white"><circle cx="6" cy="22" r="2.4"/><circle cx="13" cy="13" r="2.6"/><circle cx="20" cy="19" r="2.6"/><circle cx="28" cy="10" r="2.5"/></g></svg>折线工坊</div>
+<i></i><button id="rename" title="修改名称"><span id="name"></span><b data-icon="pencil"></b></button>
+<span id="save" class="sub"></span><div class="grow"></div>
+<button class="icon" id="undo" title="撤销 Ctrl+Z" data-icon="undo"><span>撤销</span></button><button class="icon" id="redo" title="重做 Ctrl+Y" data-icon="redo"><span>重做</span></button>
+<button class="icon" id="reset" title="恢复当前线的原始点" data-icon="reset"><span>还原当前线</span></button>
+<i></i><button class="border" id="load" data-icon="import">导入数据</button>
+<div class="relative"><button class="primary" id="export" data-icon="export">导出<b data-icon="down"></b></button>
+<div id="menu" hidden>
+<button data-out="all" data-multi data-icon="table">全部折线 CSV</button>
+<button data-out="allraw" data-multi data-icon="reset">全部原始坐标 CSV</button>
+<button data-out="split" data-multi data-icon="layers">每条折线一个 CSV · ZIP</button>
+<button data-out="csv" data-icon="table">当前折线 CSV</button>
+<button data-out="copy" data-icon="copy">复制当前线坐标</button>
+<button data-out="raw" data-icon="reset">当前线原始坐标 CSV</button>
+<hr>
+<button data-out="png" data-icon="image">高清图片 PNG</button>
+<button data-out="svg" data-icon="chart">矢量图 SVG</button>
+<button data-out="json" data-icon="file">保存项目 JSON</button>
+<hr><button data-out="guide" data-icon="export">下载 AI 引导文件</button></div></div></header>
+<main>
+<section id="canvas" class="panel">
+<div id="lineBar" class="row"><div id="lineList" class="row" aria-label="切换当前折线"></div><button class="small" id="append" title="追加导入折线" aria-label="追加导入折线" data-icon="plus">添加折线</button><div class="grow"></div>
+<button class="small" id="manage" title="管理折线" data-icon="layers">折线管理</button><i></i><button class="small" id="cross" data-icon="link"><span id="crossLabel">跨线联动</span></button></div>
+<div id="tools" class="row">
+<div id="toolset" class="row">
+<button data-tool="edit" data-icon="pointer" title="选择并拖动数据点 (V)"><span id="dragLabel">拖动点</span></button>
+<button data-tool="add" data-icon="add" title="在空白处单击加点 (A)">加点</button>
+<button data-tool="select" data-icon="range" title="横向框选，松开后拖动区间内的点 (S)">框选平移</button>
+<button data-tool="pan" data-icon="hand" title="平移视图 (H)">移视图</button></div>
+<i></i><button data-icon="adjust" id="batch">区间处理</button>
+<div class="grow"></div>
+<div id="zoom" class="row">
+<button id="zoomBox" data-tool="box" data-icon="zoomBox" title="框选放大 (Z)" aria-label="框选放大"><span>框选放大</span></button>
+<button id="minus" title="缩小" class="icon" data-icon="minus"></button><span id="percent"></span><button id="plus" class="icon" title="放大" data-icon="plus"></button><i></i><button class="icon" id="fit" title="适应画布 (F)" data-icon="fit"></button></div>
+</div>
+<div class="row" id="legend">
+<span class="legend"><em></em><span id="singleLabel">当前折线</span></span>
+<label class="legend"><input type="checkbox" id="compare" checked><em></em>原始折线</label>
+<span class="legend" id="smoothKey" hidden><b></b>平滑范围</span>
+<div class="grow"></div>
+<div id="gridTools" class="row">
+<button id="snapToggle" class="small" title="开关 Y 网格吸附 (G)" data-icon="magnet"><span id="snapLabel"></span></button>
+<button id="precision" class="small" title="吸附与精度设置" aria-label="吸附与精度设置">吸附设置<b data-icon="down"></b></button></div>
+<div id="axisTools" class="row">
+<button class="small" id="axes" data-icon="axes" aria-label="坐标轴" title="坐标轴名称与显示范围"><span>坐标轴</span></button>
+<button class="small" id="lockViewX" aria-label="锁定 X 轴显示范围"></button>
+<button class="small" id="lockViewY" aria-label="锁定 Y 轴显示范围"></button>
+</div>
+</div>
+<svg id="plot" role="img" aria-label="折线图，拖动圆点可修改坐标"></svg>
+<div class="row" id="status"><b data-icon="mouse"></b><span id="tip"></span><div class="grow"></div><span id="stats"></span></div>
+</section>
+<section id="data" class="panel">
+<div class="row heading"><b data-icon="table"></b><h2>数据点</h2><span id="count" class="tag"></span><button id="delta" class="small" aria-pressed="false" title="按相同 X 对比当前 Y 与原始 Y。复制和导出始终使用实际坐标。">ΔY 差值</button><div class="grow"></div><button id="analyse" class="small" data-icon="chart" title="统计与峰谷定位">统计与峰谷</button><i></i><button id="goto" class="small" data-icon="target" title="定位当前点">定位当前点</button><i></i><button id="copy" class="small" data-icon="copy">复制数据</button></div>
+<div id="sheet"><div id="rail"></div></div>
+</section>
+<aside>
+<section id="point" class="panel">
+<div class="row heading"><b data-icon="target"></b><h2>当前点</h2><div class="grow"></div><button id="prev" class="icon" title="上一个点" data-icon="left"></button><button id="index" title="跳转到指定序号"></button><button class="icon" id="next" title="下一个点" data-icon="right"></button></div>
+<div class="pair"><label>X 坐标<input type="text" id="x" spellcheck="false" inputmode="decimal"></label><div><div class="row" id="yhead"><label for="y">Y 坐标</label><div class="grow"></div><button id="decY" title="减小 Y" data-icon="minus"></button><button id="incY" title="增大 Y" data-icon="plus"></button></div><input type="text" id="y" spellcheck="false" inputmode="decimal"></div></div>
+<div class="row" id="pointactions"><label class="row"><input type="checkbox" id="fix" checked>固定点的 X</label><div class="grow"></div><button class="small" id="lock"></button><i></i><button class="small" id="remove" title="删除当前点 (Delete)" data-icon="trash">删除</button></div>
+</section>
+<section id="chain" class="panel">
+<div class="row heading"><b data-icon="link"></b><h2>联动设置</h2><div class="grow"></div><button id="help" class="small" title="操作说明" data-icon="help">操作说明</button></div>
+<div id="modes"></div>
+<div class="settings">
+<p id="description"></p>
+<div id="followPoint" hidden>
+<div class="followControl"><label for="innerCount">同步半径</label><div class="trackWrap"><input id="innerRange" type="range" min="1" max="15" aria-label="同步半径滑条"></div><input id="innerCount" type="number" min="1" max="50000" inputmode="numeric" title="中心点左右各有多少个点等量移动"><span>点</span></div>
+<div class="followControl"><label for="outerCount">过渡宽度</label><div class="trackWrap"><input id="outerRange" type="range" min="1" max="15" aria-label="过渡宽度滑条"></div><input id="outerCount" type="number" min="1" max="50000" inputmode="numeric" title="同步范围外两侧各有多少个点渐变跟随"><span>点</span></div>
+<div id="followHint" class="sub"></div>
+</div>
+<div id="asymPanel" hidden>
+<div id="asymGrid">
+<span>范围（点）</span><b>左侧</b><b>右侧</b>
+<span class="syncKey">同步</span>
+<input id="asymleftInner" type="number" min="0" max="50000" inputmode="numeric">
+<input id="asymrightInner" type="number" min="0" max="50000" inputmode="numeric">
+<span class="fadeKey">衰减</span>
+<input id="asymleftOuter" type="number" min="0" max="50000" inputmode="numeric">
+<input id="asymrightOuter" type="number" min="0" max="50000" inputmode="numeric">
+</div>
+<div class="sub">拖图上方的方块或菱形调范围，填 0 可关闭。</div>
+</div>
+<div id="neighborhood">
+<div class="row">联动方向</div>
+<div class="row segmented" id="dirs"><button data-dir="-1">向左</button><button data-dir="0">双向</button><button data-dir="1">向右</button></div>
+<div id="radiusBlock">
+<div class="row radiusLine"><label for="radiusNum">联动半径</label><span id="radiusMark"></span><div class="grow"></div><input type="number" id="radiusNum" min="1" max="50000" step="1" inputmode="numeric" title="输入 1 到 50000 的整数"><span>点</span></div>
+<div class="trackWrap">
+<input type="range" aria-label="联动半径滑条" min="1" max="15" id="radius">
+<svg class="electric" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
+<path d="M1 12 24 10 19 15 44 9 52 13 67 11 85 5 78 14 102 10 113 16 128 11 144 13 161 7 155 16 184 9 197 13 219 7 213 15 239 9 253 14 273 10 294 12"/>
+<path d="M1 12 23 15 44 11 63 13 71 8 77 12 99 9 95 16 119 8 140 15 148 10 166 14 185 6 180 14 209 9 227 14 252 10 259 15 273 11 294 12"/>
+<path class="spark" d="M1 12 24 10 19 15 44 9 52 13 67 11 85 5 78 14 102 10 113 16 128 11 144 13 161 7 155 16 184 9 197 13 219 7 213 15 239 9 253 14 273 10 294 12"/>
+</svg></div></div>
+<label class="row" for="strength">联动强度<div class="grow"></div><output id="stext"></output></label>
+<input type="range" min="0" max="100" step="1" id="strength">
+</div>
+<div id="bounds" hidden>
+<div class="row intervalRow"><span>区间</span><input type="number" min="1" id="from" aria-label="起始序号"><span>至</span><input type="number" min="1" id="to" aria-label="结束序号"><button class="small" id="reselect" data-icon="range" title="在图上重新选择区间">重选</button></div>
+<div class="row intervalRow"><label for="offsetY">ΔY</label><input type="number" step="any" value="1" id="offsetY"><button class="border small" id="applyShift" title="正值上移，负值下移，可重复点击">平移区间</button></div>
+<div class="row edgeHeading">边缘衰减<div class="grow"></div><svg id="edgeGraph" width="106" height="25" viewBox="0 0 106 25" aria-label="位移权重示意"></svg></div>
+<div class="row segmented" id="sides"><button data-side="none">关闭</button><button data-side="left">仅左</button><button data-side="both">双侧</button><button data-side="right">仅右</button></div>
+<div class="edgeRow row" id="leftRow"><label for="leftCurve">左侧</label><select id="leftCurve"></select><input type="number" min="1" max="50000" id="leftSize" aria-label="左侧衰减点数"><span>点</span></div>
+<div class="edgeRow row" id="rightRow"><label for="rightCurve">右侧</label><select id="rightCurve"></select><input type="number" min="1" max="50000" id="rightSize" aria-label="右侧衰减点数"><span>点</span></div>
+</div>
+</div>
+<div id="smoothPanel">
+<div class="row smoothHeading"><b data-icon="wave"></b><strong id="smoothLabel">平滑</strong><span class="sub" id="outerHint" hidden></span><div class="grow"></div><label class="row" for="afterMove">移动后平滑<input type="checkbox" role="switch" id="afterMove"></label></div>
+<div class="row smoothRow" id="strategyRow"><label for="strategy">策略</label><select id="strategy" aria-label="平滑策略" aria-describedby="strategyHint"></select><svg id="strategyGraph" viewBox="0 0 60 26" width="56" height="26" aria-hidden="true"></svg></div>
+<div class="sub" id="strategyHint"></div>
+<div class="row smoothRow"><label for="scope">范围</label><select id="scope"><option value="affected">跟随联动范围</option><option value="radius">当前点两侧</option><option value="selection">仅选区内部</option><option value="edges">仅衰减区</option><option value="custom">指定序号</option><option value="all">整条折线</option></select><span class="sub" id="scopeHint"></span></div>
+<div class="row smoothRow" id="smoothCustom" hidden><label for="smoothLo">起止</label><input type="number" min="1" id="smoothLo" aria-label="平滑起点"><span>至</span><input type="number" min="1" id="smoothHi" aria-label="平滑终点"></div>
+<div class="row smoothRow" id="smoothRadiusRow" hidden><label for="smoothRadius">两侧各</label><input type="number" min="1" max="50000" id="smoothRadius"><span>点</span></div>
+<div class="row smoothRow"><label for="smoothPower">强度</label><input type="range" min="0" max="100" step="1" id="smoothPower"><output id="powerText"></output></div>
+<div class="row smoothActions"><label class="row" title="自动平滑时保留拖动点的目标坐标"><input type="checkbox" id="keepAnchor"><span id="keepText">保留拖动点</span></label><label class="row" hidden title="平滑过渡区和同步区，包括当前中心点"><input type="checkbox" id="includeSync">包含同步区</label><label class="row" hidden title="范围内的拖动点也参与平滑，峰高可能改变"><input type="checkbox" id="includeAnchor">包含拖动点</label><div class="grow"></div><button class="primary" id="smoothOnce" title="悬停预览，点击一次执行一次 (M)">平滑一次</button></div>
+</div>
+<div id="summary" class="row"></div>
+</section>
+</aside>
+</main>
+<dialog id="dialog"><div class="row heading"><h2 id="title"></h2><div class="grow"></div><button class="icon" data-icon="close" id="close" title="关闭"></button></div>
+<form id="form"><div id="fields"></div><p id="error" role="alert"></p><div class="row" id="actions"><div class="grow"></div><button id="cancel" type="button" class="border">取消</button><button class="primary" id="ok">确定</button></div></form>
+</dialog>
+<div id="toast" hidden role="status"></div>
+<script>/*CODE*/</script>
+</body></html>

@@ -1,0 +1,10 @@
+node_modules/
+*.zip
+/折线工坊_*/
+/dev/*.png
+/dev/split-expected.json
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
