@@ -1,5 +1,5 @@
 // Standalone ZIP (stored entries) for offline use. Project limits keep offsets below 4 GiB.
-function csvArchive(lines){
+function csvArchive(lines,toText){
  const encoder=new TextEncoder(),files=[],directory=[],names=new Set();
  const table=Uint32Array.from({length:256},(_,i)=>{
   for(let bit=0;bit<8;bit++)i=(i>>>1)^((i&1)?0xedb88320:0);
@@ -9,12 +9,12 @@ function csvArchive(lines){
  const time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1);
  let offset=0,dirLength=0;
  for(const line of lines){
-  let base=line.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[ .]+$/g,'')||'折线';
+  let base=line.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[ .]+$/g,'')||(toText?'曲面':'折线');
   if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(base))base='_'+base;
   let name=base;
   for(let n=2;names.has(name.toLowerCase());n++)name=base+' ('+n+')';
   names.add(name.toLowerCase());
-  const path=encoder.encode(name+'.csv'),data=encoder.encode('\uFEFF'+csv(line.p));
+  const path=encoder.encode(name+'.csv'),data=encoder.encode('\uFEFF'+(toText?toText(line):csv(line.p)));
   let crc=0xffffffff;
   for(const byte of data)crc=(crc>>>8)^table[(crc^byte)&255];
   const local=new DataView(new ArrayBuffer(30)),entry=new DataView(new ArrayBuffer(46));

@@ -5,13 +5,17 @@
 <title>折线工坊 · 折线图编辑器</title>
 <style>/*STYLES*/</style></head>
 <body>
-<header><div class="brand"><svg height="34" width="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#325cef"/><path d="M5 23 13 13 20 19 29 9" stroke="white" stroke-width="2.3" fill="none" stroke-linejoin="round"/><g fill="white"><circle cx="6" cy="22" r="2.4"/><circle cx="13" cy="13" r="2.6"/><circle cx="20" cy="19" r="2.6"/><circle cx="28" cy="10" r="2.5"/></g></svg>折线工坊</div>
-<i></i><button id="rename" title="修改名称"><span id="name"></span><b data-icon="pencil"></b></button>
-<span id="save" class="sub"></span><div class="grow"></div>
-<button class="icon" id="undo" title="撤销 Ctrl+Z" data-icon="undo"><span>撤销</span></button><button class="icon" id="redo" title="重做 Ctrl+Y" data-icon="redo"><span>重做</span></button>
-<button class="icon" id="reset" title="恢复当前线的原始点" data-icon="reset"><span>还原当前线</span></button>
-<i></i><button class="border" id="load" data-icon="import">导入数据</button>
-<div class="relative"><button class="primary" id="export" data-icon="export">导出<b data-icon="down"></b></button>
+<header><div class="brandWrap relative"><button type="button" id="brandBtn" class="brand" aria-haspopup="menu" aria-expanded="false" title="切换工作区（2D / 2.5D）"><svg id="brandLogo" height="34" width="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#325cef"/><path d="M5 23 13 13 20 19 29 9" stroke="white" stroke-width="2.3" fill="none" stroke-linejoin="round"/><g fill="white"><circle cx="6" cy="22" r="2.4"/><circle cx="13" cy="13" r="2.6"/><circle cx="20" cy="19" r="2.6"/><circle cx="28" cy="10" r="2.5"/></g></svg><span>折线工坊</span><span id="brandBadge" class="brandBadge" hidden>2.5D</span><b class="brandCaret" data-icon="down"></b></button>
+<div id="brandMenu" role="menu" hidden>
+<button type="button" role="menuitemradio" data-app="2d" aria-checked="true"><span class="bmIcon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="7" fill="#325cef"/><path d="M4 16 9.5 9.5 14 13.5 20 7" stroke="white" stroke-width="1.9" stroke-linejoin="round"/><circle cx="9.5" cy="9.5" r="1.8" fill="white"/><circle cx="14" cy="13.5" r="1.8" fill="white"/></svg></span><span class="bmText"><strong>折线工坊</strong><small>2D 折线 · X / Y 坐标编辑</small></span><span class="bmCheck">✓</span></button>
+<button type="button" role="menuitemradio" data-app="25d" aria-checked="false"><span class="bmIcon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="7" fill="#008575"/><path d="M12 4.5 19 8.5 12 12.5 5 8.5Z" fill="#7be2d4" fill-opacity=".35" stroke="white" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 8.5v6.2L12 19l7-4.3V8.5M12 12.5V19" stroke="white" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span class="bmText"><strong>折线工坊 2.5D</strong><small>XYZ 曲面 · 三面联动编辑</small></span><span class="bmCheck">✓</span></button>
+</div></div>
+<i data-only="2d"></i><button data-only="2d" id="rename" title="修改名称"><span id="name"></span><b data-icon="pencil"></b></button>
+<span data-only="2d" id="save" class="sub"></span><div data-only="2d" class="grow"></div>
+<button data-only="2d" class="icon" id="undo" title="撤销 Ctrl+Z" data-icon="undo"><span>撤销</span></button><button data-only="2d" class="icon" id="redo" title="重做 Ctrl+Y" data-icon="redo"><span>重做</span></button>
+<button data-only="2d" class="icon" id="reset" title="恢复当前线的原始点" data-icon="reset"><span>还原当前线</span></button>
+<i data-only="2d"></i><button data-only="2d" class="border" id="load" data-icon="import">导入数据</button>
+<div data-only="2d" class="relative"><button class="primary" id="export" data-icon="export">导出<b data-icon="down"></b></button>
 <div id="menu" hidden>
 <button data-out="all" data-multi data-icon="table">全部折线 CSV</button>
 <button data-out="allraw" data-multi data-icon="reset">全部原始坐标 CSV</button>
@@ -23,8 +27,8 @@
 <button data-out="png" data-icon="image">高清图片 PNG</button>
 <button data-out="svg" data-icon="chart">矢量图 SVG</button>
 <button data-out="json" data-icon="file">保存项目 JSON</button>
-<hr><button data-out="guide" data-icon="export">下载 AI 引导文件</button></div></div></header>
-<main>
+<hr><button data-out="guide" data-icon="export">下载 AI 引导文件</button></div></div>/*HDR25D*/</header>
+<main data-only="2d">
 <section id="canvas" class="panel">
 <div id="lineBar" class="row"><div id="lineList" class="row" aria-label="切换当前折线"></div><button class="small" id="append" title="追加导入折线" aria-label="追加导入折线" data-icon="plus">添加折线</button><div class="grow"></div>
 <button class="small" id="manage" title="管理折线" data-icon="layers">折线管理</button><i></i><button class="small" id="cross" data-icon="link"><span id="crossLabel">跨线联动</span></button></div>
@@ -73,21 +77,29 @@
 <div class="settings">
 <p id="description"></p>
 <div id="followPoint" hidden>
-<div class="followControl"><label for="innerCount">同步半径</label><div class="trackWrap"><input id="innerRange" type="range" min="1" max="15" aria-label="同步半径滑条"></div><input id="innerCount" type="number" min="1" max="50000" inputmode="numeric" title="中心点左右各有多少个点等量移动"><span>点</span></div>
-<div class="followControl"><label for="outerCount">过渡宽度</label><div class="trackWrap"><input id="outerRange" type="range" min="1" max="15" aria-label="过渡宽度滑条"></div><input id="outerCount" type="number" min="1" max="50000" inputmode="numeric" title="同步范围外两侧各有多少个点渐变跟随"><span>点</span></div>
+<div class="followControl"><label for="innerCount" class="syncKey">同步半径</label><div class="trackWrap"><input id="innerRange" type="range" min="1" max="15" aria-label="同步半径滑条"></div><input id="innerCount" type="number" min="1" max="50000" inputmode="numeric" title="中心点左右各有多少个点等量移动"><span>点</span></div>
+<div class="followControl teal"><label for="outerCount" class="fadeKey">过渡宽度</label><div class="trackWrap"><input id="outerRange" type="range" min="1" max="15" aria-label="过渡宽度滑条"></div><input id="outerCount" type="number" min="1" max="50000" inputmode="numeric" title="同步范围外两侧各有多少个点渐变跟随"><span>点</span></div>
+<div class="followControl teal followCurveRow"><label for="followCurve">过渡曲线</label><select id="followCurve" aria-label="随点平移过渡曲线"></select><svg id="followGraph" width="76" height="24" viewBox="0 0 76 24" aria-label="过渡曲线示意"></svg></div>
+<div class="followControl teal"><label for="followStrength">过渡强度</label><div class="trackWrap slim"><input id="followStrength" type="range" min="0" max="100" step="1" aria-label="随点平移过渡强度滑条"></div><output id="followStrengthText">100%</output></div>
 <div id="followHint" class="sub"></div>
 </div>
 <div id="asymPanel" hidden>
 <div id="asymGrid">
 <span>范围（点）</span><b>左侧</b><b>右侧</b>
 <span class="syncKey">同步</span>
-<input id="asymleftInner" type="number" min="0" max="50000" inputmode="numeric">
-<input id="asymrightInner" type="number" min="0" max="50000" inputmode="numeric">
+<div class="asymCell"><input id="asymleftInner" type="number" min="0" max="50000" inputmode="numeric"><div class="trackWrap slim"><input id="asymleftInnerRange" type="range" min="0" max="15" aria-label="左侧同步滑条"></div></div>
+<div class="asymCell"><input id="asymrightInner" type="number" min="0" max="50000" inputmode="numeric"><div class="trackWrap slim"><input id="asymrightInnerRange" type="range" min="0" max="15" aria-label="右侧同步滑条"></div></div>
 <span class="fadeKey">衰减</span>
-<input id="asymleftOuter" type="number" min="0" max="50000" inputmode="numeric">
-<input id="asymrightOuter" type="number" min="0" max="50000" inputmode="numeric">
+<div class="asymCell teal"><input id="asymleftOuter" type="number" min="0" max="50000" inputmode="numeric"><div class="trackWrap slim"><input id="asymleftOuterRange" type="range" min="0" max="15" aria-label="左侧衰减滑条"></div></div>
+<div class="asymCell teal"><input id="asymrightOuter" type="number" min="0" max="50000" inputmode="numeric"><div class="trackWrap slim"><input id="asymrightOuterRange" type="range" min="0" max="15" aria-label="右侧衰减滑条"></div></div>
+<span class="asymSub">过渡曲线</span>
+<select id="asymleftCurve" aria-label="左侧过渡曲线"></select>
+<select id="asymrightCurve" aria-label="右侧过渡曲线"></select>
+<span class="asymSub">过渡强度</span>
+<div class="asymStr teal"><div class="trackWrap slim"><input id="asymleftStrength" type="range" min="0" max="100" step="1" aria-label="左侧过渡强度滑条"></div><output id="asymleftStrengthText">100%</output></div>
+<div class="asymStr teal"><div class="trackWrap slim"><input id="asymrightStrength" type="range" min="0" max="100" step="1" aria-label="右侧过渡强度滑条"></div><output id="asymrightStrengthText">100%</output></div>
 </div>
-<div class="sub">拖图上方的方块或菱形调范围，填 0 可关闭。</div>
+<div class="row asymFoot"><span class="sub">拖图上方手柄或滑条，填 0 可关闭。</span><div class="grow"></div><svg id="asymGraph" width="72" height="22" viewBox="0 0 72 22" aria-label="非对称过渡示意"></svg></div>
 </div>
 <div id="neighborhood">
 <div class="row">联动方向</div>
@@ -106,11 +118,12 @@
 </div>
 <div id="bounds" hidden>
 <div class="row intervalRow"><span>区间</span><input type="number" min="1" id="from" aria-label="起始序号"><span>至</span><input type="number" min="1" id="to" aria-label="结束序号"><button class="small" id="reselect" data-icon="range" title="在图上重新选择区间">重选</button></div>
+<div id="boundsRange" class="dualHost" aria-label="区间范围滑条"></div>
 <div class="row intervalRow"><label for="offsetY">ΔY</label><input type="number" step="any" value="1" id="offsetY"><button class="border small" id="applyShift" title="正值上移，负值下移，可重复点击">平移区间</button></div>
 <div class="row edgeHeading">边缘衰减<div class="grow"></div><svg id="edgeGraph" width="106" height="25" viewBox="0 0 106 25" aria-label="位移权重示意"></svg></div>
 <div class="row segmented" id="sides"><button data-side="none">关闭</button><button data-side="left">仅左</button><button data-side="both">双侧</button><button data-side="right">仅右</button></div>
-<div class="edgeRow row" id="leftRow"><label for="leftCurve">左侧</label><select id="leftCurve"></select><input type="number" min="1" max="50000" id="leftSize" aria-label="左侧衰减点数"><span>点</span></div>
-<div class="edgeRow row" id="rightRow"><label for="rightCurve">右侧</label><select id="rightCurve"></select><input type="number" min="1" max="50000" id="rightSize" aria-label="右侧衰减点数"><span>点</span></div>
+<div class="edgeRow row teal" id="leftRow"><label for="leftCurve">左侧</label><select id="leftCurve"></select><div class="trackWrap slim"><input id="leftSizeRange" type="range" min="1" max="15" aria-label="左侧衰减点数滑条"></div><input type="number" min="1" max="50000" id="leftSize" aria-label="左侧衰减点数"><span>点</span></div>
+<div class="edgeRow row teal" id="rightRow"><label for="rightCurve">右侧</label><select id="rightCurve"></select><div class="trackWrap slim"><input id="rightSizeRange" type="range" min="1" max="15" aria-label="右侧衰减点数滑条"></div><input type="number" min="1" max="50000" id="rightSize" aria-label="右侧衰减点数"><span>点</span></div>
 </div>
 </div>
 <div id="smoothPanel">
@@ -118,8 +131,11 @@
 <div class="row smoothRow" id="strategyRow"><label for="strategy">策略</label><select id="strategy" aria-label="平滑策略" aria-describedby="strategyHint"></select><svg id="strategyGraph" viewBox="0 0 60 26" width="56" height="26" aria-hidden="true"></svg></div>
 <div class="sub" id="strategyHint"></div>
 <div class="row smoothRow"><label for="scope">范围</label><select id="scope"><option value="affected">跟随联动范围</option><option value="radius">当前点两侧</option><option value="selection">仅选区内部</option><option value="edges">仅衰减区</option><option value="custom">指定序号</option><option value="all">整条折线</option></select><span class="sub" id="scopeHint"></span></div>
-<div class="row smoothRow" id="smoothCustom" hidden><label for="smoothLo">起止</label><input type="number" min="1" id="smoothLo" aria-label="平滑起点"><span>至</span><input type="number" min="1" id="smoothHi" aria-label="平滑终点"></div>
-<div class="row smoothRow" id="smoothRadiusRow" hidden><label for="smoothRadius">两侧各</label><input type="number" min="1" max="50000" id="smoothRadius"><span>点</span></div>
+<div id="smoothCustom" class="teal" hidden>
+<div class="row smoothRow"><label for="smoothLo">起止</label><input type="number" min="1" id="smoothLo" aria-label="平滑起点"><span>至</span><input type="number" min="1" id="smoothHi" aria-label="平滑终点"><button class="small" id="pickSmooth" data-icon="range" title="在图上横向框选平滑范围">框选</button></div>
+<div id="smoothRange" class="dualHost teal" aria-label="平滑范围滑条"></div>
+</div>
+<div class="row smoothRow teal" id="smoothRadiusRow" hidden><label for="smoothRadius">两侧各</label><div class="trackWrap slim"><input id="smoothRadiusRange" type="range" min="1" max="15" aria-label="平滑半径滑条"></div><input type="number" min="1" max="50000" id="smoothRadius"><span>点</span></div>
 <div class="row smoothRow"><label for="smoothPower">强度</label><input type="range" min="0" max="100" step="1" id="smoothPower"><output id="powerText"></output></div>
 <div class="row smoothActions"><label class="row" title="自动平滑时保留拖动点的目标坐标"><input type="checkbox" id="keepAnchor"><span id="keepText">保留拖动点</span></label><label class="row" hidden title="平滑过渡区和同步区，包括当前中心点"><input type="checkbox" id="includeSync">包含同步区</label><label class="row" hidden title="范围内的拖动点也参与平滑，峰高可能改变"><input type="checkbox" id="includeAnchor">包含拖动点</label><div class="grow"></div><button class="primary" id="smoothOnce" title="悬停预览，点击一次执行一次 (M)">平滑一次</button></div>
 </div>
@@ -127,6 +143,7 @@
 </section>
 </aside>
 </main>
+/*APP25D*/
 <dialog id="dialog"><div class="row heading"><h2 id="title"></h2><div class="grow"></div><button class="icon" data-icon="close" id="close" title="关闭"></button></div>
 <form id="form"><div id="fields"></div><p id="error" role="alert"></p><div class="row" id="actions"><div class="grow"></div><button id="cancel" type="button" class="border">取消</button><button class="primary" id="ok">确定</button></div></form>
 </dialog>

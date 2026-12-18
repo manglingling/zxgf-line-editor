@@ -187,6 +187,44 @@ function profile(e){
  const line=[...left,[36,5],[70,5],...right].map(([x,y])=>x+','+y.toFixed(2)).join(' ');
  return '<polygon points="4,21 '+line+' 102,21" fill="#e7edff"/><polyline points="'+line+'" fill="none" stroke="#325fee" stroke-width="1.7" stroke-linejoin="round"/><path d="M36 6V22M70 6V22" stroke="#9ab0f6" stroke-dasharray="2 2"/>'
 }
+function followProfileSvg(lc,rc,ls,rs,lOn,rOn,W,H){
+ const pad=3,top=4,bot=H-3,mid=.34,p1=pad+(W-2*pad)*mid,p2=W-pad-(W-2*pad)*mid,span=bot-top;
+ const seg=(curve,str,on,t)=>on?str*falloffs[curve][1](t):0;
+ let left=[],right=[];
+ for(let j=0;j<=24;j++){
+  const u=j/24;
+  left.push([pad+(p1-pad)*u,bot-span*seg(lc,ls,lOn,1-u)]);
+  right.push([p2+(W-pad-p2)*u,bot-span*seg(rc,rs,rOn,u)]);
+ }
+ const pts=[...left,[p1,top],[p2,top],...right].map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
+ const lp=left.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
+ const rp=right.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
+ return '<polygon points="'+pad+','+bot+' '+pts+' '+(W-pad)+','+bot+'" fill="#e6f5f2"/>'+
+  '<rect x="'+p1.toFixed(1)+'" y="'+top+'" width="'+(p2-p1).toFixed(1)+'" height="'+span+'" fill="#e7edff"/>'+
+  '<path d="M'+p1.toFixed(1)+' '+top+'V'+bot+'M'+p2.toFixed(1)+' '+top+'V'+bot+'" stroke="#9ab0f6" stroke-dasharray="2 2"/>'+
+  '<polyline points="'+lp+'" fill="none" stroke="#008575" stroke-width="1.6" stroke-linejoin="round"/>'+
+  '<polyline points="'+rp+'" fill="none" stroke="#008575" stroke-width="1.6" stroke-linejoin="round"/>'+
+  '<line x1="'+p1.toFixed(1)+'" y1="'+top+'" x2="'+p2.toFixed(1)+'" y2="'+top+'" stroke="#325fee" stroke-width="2.2" stroke-linecap="round"/>';
+}
+function renderFollowFade(){
+ const ff=D.followFade||followFadeDefaults;
+ if(D.mode===FOLLOW_POINT){
+  $('followCurve').value=ff.curve;
+  $('followStrength').value=ff.strength;
+  $('followStrength').style.setProperty('--val',ff.strength+'%');
+  $('followStrengthText').textContent=ff.strength+'%';
+  $('followGraph').innerHTML=followProfileSvg(ff.curve,ff.curve,ff.strength/100,ff.strength/100,D.followPoint.outer>0,D.followPoint.outer>0,76,24);
+ }else if(D.mode===ASYM_FOLLOW){
+  for(const side of ['left','right']){
+   $('asym'+side+'Curve').value=ff[side+'Curve'];
+   const sv=ff[side+'Strength'];
+   $('asym'+side+'Strength').value=sv;
+   $('asym'+side+'Strength').style.setProperty('--val',sv+'%');
+   $('asym'+side+'StrengthText').textContent=sv+'%';
+  }
+  $('asymGraph').innerHTML=followProfileSvg(ff.leftCurve,ff.rightCurve,ff.leftStrength/100,ff.rightStrength/100,D.asym.leftOuter>0,D.asym.rightOuter>0,72,22);
+ }
+}
 $('strategy').innerHTML=Object.entries(smoothingStrategies).map(([value,name])=>'<option value="'+value+'">'+name+'</option>').join('');
 $('strategy').onchange=e=>{D.smooth.strategy=e.target.value;setShape()};
 function strategyInfo(s,floating){
@@ -206,6 +244,7 @@ function strategyInfo(s,floating){
 function updateShape(w){
  let e=D.edge,s=D.smooth;
  const floating=isFollow(D.mode);
+ if(floating)renderFollowFade();
  $('scope').parentElement.hidden=floating;
  $('keepAnchor').parentElement.hidden=floating||isDecay(D.mode);
  $('includeSync').parentElement.hidden=!floating;
@@ -219,7 +258,8 @@ function updateShape(w){
  for(let side of ['left','right']){
   $(side+'Row').hidden=!sideOn(e,side);
   $(side+'Curve').value=e[side+'Curve'];
-  $(side+'Size').value=e[side+'Size'];
+  if(document.activeElement!==$(side+'Size'))$(side+'Size').value=e[side+'Size'];
+  syncSlider($(side+'SizeRange'),e[side+'Size'],1,sliderMax);
  }
  $('from').max=$('to').max=$('smoothLo').max=$('smoothHi').max=D.p.length;
  $('afterMove').checked=s.auto;$('keepAnchor').checked=s.keep;
@@ -227,32 +267,76 @@ function updateShape(w){
  $('scope').value=s.scope;$('smoothPower').value=s.power;
  $('powerText').textContent=s.power+'%';
  $('smoothPower').style.setProperty('--val',s.power+'%');
- $('smoothLo').value=s.start+1;$('smoothHi').value=s.end+1;
- $('smoothRadius').value=s.radius;
+ if(document.activeElement!==$('smoothLo'))$('smoothLo').value=s.start+1;
+ if(document.activeElement!==$('smoothHi'))$('smoothHi').value=s.end+1;
+ if(document.activeElement!==$('smoothRadius'))$('smoothRadius').value=s.radius;
+ syncSlider($('smoothRadiusRange'),s.radius,1,sliderMax);
  $('smoothCustom').hidden=floating||s.scope!=='custom';
  $('smoothRadiusRow').hidden=floating||s.scope!=='radius';
+ if(!floating&&s.scope==='custom')smoothDual.set(0,last(),s.start,s.end);
+ $('pickSmooth').classList.toggle('on',tool==='smoothSelect');
  const mask=smoothMask(D,w),count=mask.reduce((n,x)=>n+x,0);
  const autoCount=s.auto?smoothMask(D,w,true).reduce((n,x)=>n+x,0):0;
  const rangeOnly=['edges','selection'].includes(s.scope);
- $('scopeHint').textContent=rangeOnly&&D.mode!==4?'请先框选':s.scope==='edges'&&e.side==='none'?'未开衰减':count+' 点';
+ const hintEl=$('scopeHint');
+ if(rangeOnly&&D.mode!==4){
+  hintEl.textContent='请先框选';hintEl.classList.add('action');hintEl.title='点击在图上框选区间';
+  hintEl.onclick=()=>{tool='select';hover=-1;hoverHandle=null;update()};
+ }else if(s.scope==='edges'&&e.side==='none'){
+  hintEl.textContent='未开衰减';hintEl.classList.add('action');hintEl.title='点击开启双侧边缘衰减';
+  hintEl.onclick=()=>{D.edge.side='both';setShape()};
+ }else{
+  hintEl.textContent=count+' 点';hintEl.classList.remove('action');hintEl.title='';hintEl.onclick=null;
+ }
  $('smoothOnce').disabled=!s.power||!count;
  if(floating)$('outerHint').textContent=count+' 点';
  $('smoothPanel').classList.toggle('automatic',s.auto);
  $('smoothOnce').title=count?'悬停预览，点击一次执行一次 (M)':'范围内没有可调整的点，请改变范围或解除锁定';
- if(tool==='edit'&&D.mode===4)$('tip').textContent='蓝色区间等量移动'+(e.side==='none'?'':' · 渐变区衰减')+' · 拖动上方手柄调整范围';
+ if(tool==='edit'&&D.mode===4)$('tip').textContent='蓝色区间等量移动'+(e.side==='none'?'':' · 绿菱形调衰减')+' · 拖上方手柄或标签调范围';
+ if(tool==='edit'&&!floating&&(D.mode===0||D.mode===5)&&(s.scope==='custom'||s.scope==='radius'))$('tip').textContent='拖动圆点编辑 · 拖底部绿柄调平滑范围 · 滚轮缩放';
  if(s.auto&&tool==='edit')$('stats').textContent='移动后平滑 · '+(s.power?autoCount:0)+' 点';
- $('smoothKey').hidden=!s.auto||!s.power||!autoCount;
+ const smoothVisual=!floating&&(s.scope==='custom'||s.scope==='radius');
+ $('smoothKey').hidden=!smoothVisual&&(!s.auto||!s.power||!autoCount);
+ syncHandleHighlight();
  if(smoothHover&&!$('smoothOnce').disabled)$('tip').textContent='绿色虚线预览平滑结果 · 点击执行一次';
 }
 function setShape(){update();save()}
+const curveOptions=Object.entries(falloffs).map(([v,[name]])=>'<option value="'+v+'">'+name+'</option>').join('');
 for(const side of ['left','right']){
- const key=side+'Curve';
- $(key).innerHTML=Object.entries(falloffs).map(([v,[name]])=>'<option value="'+v+'">'+name+'</option>').join('');
- $(key).onchange=e=>{D.edge[key]=e.target.value;setShape()}
+ const key=side+'Curve',sz=side+'Size';
+ $(key).innerHTML=curveOptions;
+ $(key).onchange=e=>{D.edge[key]=e.target.value;setShape()};
+ bindChargeSlider($(sz+'Range'),()=>D.edge[sz],v=>{D.edge[sz]=v;setShape()},1,sliderMax,side==='left'?'edgeLeft':'edgeRight');
 }
+for(const [id,key,focusKey] of [['followCurve','curve','followOuter'],['asymleftCurve','leftCurve','asym:leftOuter'],['asymrightCurve','rightCurve','asym:rightOuter']]){
+ const el=$(id);el.innerHTML=curveOptions;
+ el.onchange=e=>{D.followFade[key]=e.target.value;setShape()};
+ bindRangeFocus(el,focusKey);
+}
+for(const [id,key,focusKey] of [['followStrength','strength','followOuter'],['asymleftStrength','leftStrength','asym:leftOuter'],['asymrightStrength','rightStrength','asym:rightOuter']]){
+ const el=$(id);
+ el.oninput=e=>{D.followFade[key]=+e.target.value;setShape()};
+ bindRangeFocus(el,focusKey);
+}
+bindChargeSlider($('smoothRadiusRange'),()=>D.smooth.radius,v=>{D.smooth.radius=v;setShape()},1,sliderMax,'smooth');
+const smoothDual=mountDualRange($('smoothRange'),{
+ step:1,labelLo:'平滑起点滑条',labelHi:'平滑终点滑条',
+ onChange(lo,hi,done){D.smooth.start=lo;D.smooth.end=hi;update();if(done)save()},
+ onActive(on){rangeFocus=on?'smooth':null;if(!on)draw()}
+});
+$('pickSmooth').onclick=()=>{tool=tool==='smoothSelect'?'edit':'smoothSelect';hover=-1;hoverHandle=null;update()};
 all('[data-side]').forEach(b=>b.onclick=()=>{D.edge.side=b.dataset.side;setShape()});
 for(const id of ['leftSize','rightSize','smoothRadius','smoothLo','smoothHi']){
  const el=$(id);
+ bindRangeFocus(el,id==='leftSize'?'edgeLeft':id==='rightSize'?'edgeRight':'smooth');
+ el.oninput=()=>{
+  const n=el.valueAsNumber;
+  if(!Number.isInteger(n)||n<1||n>+el.max)return;
+  if(id==='smoothRadius'){D.smooth.radius=n;setShape()}
+  else if(id==='smoothLo'&&n-1<=D.smooth.end){D.smooth.start=n-1;setShape()}
+  else if(id==='smoothHi'&&n-1>=D.smooth.start){D.smooth.end=n-1;setShape()}
+  else if(id==='leftSize'||id==='rightSize'){D.edge[id]=n;setShape()}
+ };
  el.onchange=()=>{
   const n=el.valueAsNumber;
   if(!Number.isInteger(n)||n<1||n>+el.max){notify('请输入 1 到 '+el.max+' 的整数');update();return}
@@ -271,7 +355,7 @@ $('applyShift').onclick=()=>{
  }catch(e){notify(e.message)}
 };
 $('offsetY').onkeydown=e=>{if(e.key==='Enter')$('applyShift').click()};
-$('scope').onchange=e=>{D.smooth.scope=e.target.value;setShape()};
+$('scope').onchange=e=>{D.smooth.scope=e.target.value;if(tool==='smoothSelect'&&D.smooth.scope!=='custom')tool='edit';setShape()};
 $('smoothPower').oninput=e=>{D.smooth.power=+e.target.value;setShape()};
 $('afterMove').onchange=e=>{D.smooth.auto=e.target.checked;setShape()};
 $('keepAnchor').onchange=e=>{D.smooth.keep=e.target.checked;setShape()};

@@ -133,19 +133,35 @@ function summarize(lo,hi){
 }
 $('analyse').onclick=()=>{
  let lo=D.mode===4?D.lo:0,hi=D.mode===4?D.hi:last();
- let {min,max,mean,peaks,valleys}=summarize(lo,hi);
  const card=(label,i)=>'<button class="border" type="button" data-jump="'+i+'">'+label+'<strong>'+fmt(D.p[i][1],9)+'</strong><small>第 '+(i+1)+' 点 · X '+fmt(D.p[i][0])+'</small></button>';
  const nav=(label,set,dir)=>{
   let i=dir<0?(set.findLast(j=>j<D.idx)??set.at(-1)):(set.find(j=>j>D.idx)??set[0]);
   return '<button class="border" type="button" '+(i===undefined?'disabled':'data-jump="'+i+'"')+'>'+label+'</button>'
  };
  modal('统计与峰谷定位',
- '<p>'+(D.mode===4?'已选区间':'整条折线')+' · 第 '+(lo+1)+' 至 '+(hi+1)+' 点</p>'+
- '<div class="summaryGrid">'+card('最低 Y',min)+card('最高 Y',max)+'</div>'+
- '<p>平均 Y　'+fmt(mean,9)+'　　 极差　'+fmt(D.p[max][1]-D.p[min][1],9)+'</p><hr>'+
- '<p>局部峰值 '+peaks.length+' 个，谷值 '+valleys.length+' 个</p><div class="peakNav">'+nav('上一峰',peaks,-1)+nav('下一峰',peaks,1)+nav('上一谷',valleys,-1)+nav('下一谷',valleys,1)+'</div>'+
- '<p class="sub">点击数值卡片或按钮定位。峰谷按相邻点判断，平顶取中间点，两端不计。可按 P 或 T 跳到下一峰或下一谷，按住 Shift 反向查找。</p>','关闭');
- all('[data-jump]').forEach(b=>b.onclick=()=>{$('dialog').close();tool='edit';selectPoint(+b.dataset.jump)})
+ '<div class="miniBox"><div class="miniHead"><span id="analyseLabel"></span><strong id="analyseRange"></strong></div><div id="analysePreview"></div><div id="analyseSlider" class="dualHost" aria-label="统计范围滑条"></div><div class="miniActions"><button type="button" class="small" id="analyseAll">整条折线</button>'+(D.mode===4?'<button type="button" class="small" id="analyseSel">当前选区</button>':'')+'<button type="button" class="small" id="analyseApply">设为编辑区间</button></div></div>'+
+ '<div id="analyseBody"></div>'+
+ '<p class="sub">拖动滑条可实时切换统计范围。红点为峰，绿点为谷。点击数值卡片或按钮定位，也可按 P / T 跳到下一峰或下一谷（Shift 反向）。</p>','关闭');
+ const analyseDual=mountDualRange($('analyseSlider'),{
+  step:1,labelLo:'统计起点滑条',labelHi:'统计终点滑条',
+  onChange(a,b){lo=a;hi=b;renderAnalyse()}
+ });
+ function renderAnalyse(){
+  const {min,max,mean,peaks,valleys}=summarize(lo,hi);
+  const isAll=lo===0&&hi===last(),isSel=D.mode===4&&lo===D.lo&&hi===D.hi;
+  $('analyseLabel').textContent=isAll?'整条折线':isSel?'已选区间':'自定义范围';
+  $('analyseRange').textContent='第 '+(lo+1)+' – '+(hi+1)+' 点（'+(hi-lo+1)+' 点）';
+  analyseDual.set(0,last(),lo,hi);
+  $('analysePreview').innerHTML=miniCurveSvg(D.p,lo,hi,{peaks,valleys});
+  $('analyseBody').innerHTML='<div class="summaryGrid">'+card('最低 Y',min)+card('最高 Y',max)+'</div>'+
+   '<p>平均 Y　'+fmt(mean,9)+'　　 极差　'+fmt(D.p[max][1]-D.p[min][1],9)+'</p><hr>'+
+   '<p>局部峰值 '+peaks.length+' 个，谷值 '+valleys.length+' 个</p><div class="peakNav">'+nav('上一峰',peaks,-1)+nav('下一峰',peaks,1)+nav('上一谷',valleys,-1)+nav('下一谷',valleys,1)+'</div>';
+  all('#analyseBody [data-jump]').forEach(b=>b.onclick=()=>{$('dialog').close();tool='edit';selectPoint(+b.dataset.jump)});
+ }
+ $('analyseAll').onclick=()=>{lo=0;hi=last();renderAnalyse()};
+ if($('analyseSel'))$('analyseSel').onclick=()=>{lo=D.lo;hi=D.hi;renderAnalyse()};
+ $('analyseApply').onclick=()=>{D.mode=4;D.lo=lo;D.hi=hi;D.idx=clamp(D.idx,lo,hi);$('dialog').close();tool='edit';reveal();update(true);save()};
+ renderAnalyse();
 };
 function jumpTurningPoint(peak,back){
  const s=D.mode===4?summarize(D.lo,D.hi):summarize(0,last());

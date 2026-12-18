@@ -10,21 +10,80 @@ function nearest(x,y,onlyX=false,threshold=15){
  });
  return best;
 }
-function followHandleAt(x,y){
- if(tool!=='edit'||!isFollow(D.mode)||y>=geom.T-1)return;
- return geom.handles.find(h=>Math.abs(x-h.x)<=12&&Math.abs(y-h.y)<=11.5)
+function handleAt(x,y,touch=false){
+ if(tool!=='edit'||!geom?.handles)return null;
+ const pad=touch?6:0;
+ for(const h of geom.handles){
+  if(h.part==='move'){
+   if(x>=h.x1&&x<=h.x2&&Math.abs(y-h.y)<=(h.ry||10)+pad)return h;
+  }else if(Math.abs(x-h.x)<=(h.rx||11.5)+pad&&Math.abs(y-h.y)<=(h.ry||11.5)+pad)return h;
+ }
+ return null;
 }
-function resizeFollow(x){
- const {handle:h,before,limit,field,group}=drag;
- const distance=(nearest(x-drag.x+h.x,0,true)-before.idx)*h.dir;
- const inner=h.inner?0:before.mode===FOLLOW_POINT?before.followPoint.inner:before.asym[h.key.replace('Outer','Inner')];
- const count=clamp(distance,0,limit);
- // A click or a return to the starting point keeps untruncated settings.
- const value=Math.abs(x-drag.x)<2||count===Math.abs(h.i-before.idx)
-  ?before[group][field]:Math.max(before.mode===FOLLOW_POINT?1:0,count-inner);
- if(D[group][field]!==value){D[group][field]=value;update()}
- plot.style.cursor='ew-resize';
- $('tip').textContent=followLabel(h.key)+' '+value+' 点 · 松开确定范围 · Esc 取消'
+function resizeHandle(x){
+ const {handle:h,before,limit}=drag;
+ if(h.kind==='follow'){
+  const {field,group}=drag;
+  const distance=(nearest(x-drag.x+h.x,0,true)-before.idx)*h.dir;
+  const inner=h.inner?0:before.mode===FOLLOW_POINT?before.followPoint.inner:before.asym[h.key.replace('Outer','Inner')];
+  const count=clamp(distance,0,limit);
+  // A click or a return to the starting point keeps untruncated settings.
+  const value=Math.abs(x-drag.x)<2||count===Math.abs(h.i-before.idx)
+   ?before[group][field]:Math.max(before.mode===FOLLOW_POINT?1:0,count-inner);
+  if(D[group][field]!==value){D[group][field]=value;update()}
+ }else if(h.kind==='radius'){
+  const distance=(nearest(x-drag.x+h.x,0,true)-before.idx)*h.step;
+  const count=clamp(distance,1,limit);
+  const value=Math.abs(x-drag.x)<2||count===Math.abs(h.i-before.idx)?before.r:count;
+  if(D.r!==value){D.r=value;update()}
+ }else if(h.kind==='edge'){
+  const key=h.side+'Size';
+  const distance=(nearest(x-drag.x+h.x,0,true)-h.bound)*h.dir;
+  const count=clamp(distance,1,limit);
+  const value=Math.abs(x-drag.x)<2||count===Math.abs(h.i-h.bound)?before.edge[key]:count;
+  if(D.edge[key]!==value){D.edge[key]=value;update()}
+ }else if(h.kind==='range'){
+  if(h.part==='move'){
+   const d=nearest(x,0,true)-drag.startAnchor,span=before.hi-before.lo;
+   const lo=clamp(before.lo+d,0,last()-span),hi=lo+span;
+   if(lo!==D.lo||hi!==D.hi){D.lo=lo;D.hi=hi;D.idx=clamp(before.idx+(lo-before.lo),lo,hi);update(true)}
+  }else{
+   let sub=drag.sub||h.part;
+   if(sub==='auto'){
+    if(Math.abs(x-drag.x)<2)sub=null;
+    else sub=drag.sub=(x-drag.x)*order()<0?'lo':'hi';
+   }
+   if(sub&&Math.abs(x-drag.x)>=1){
+    const i=nearest(x,0,true);
+    const lo=sub==='lo'?Math.min(i,D.hi):D.lo,hi=sub==='hi'?Math.max(i,D.lo):D.hi;
+    if(lo!==D.lo||hi!==D.hi){D.lo=lo;D.hi=hi;D.idx=clamp(D.idx,lo,hi);update(true)}
+   }
+  }
+ }else if(h.kind==='smooth'){
+  if(h.part==='radius'){
+   const distance=(nearest(x-drag.x+h.x,0,true)-before.idx)*h.step;
+   const count=clamp(distance,1,limit);
+   const value=Math.abs(x-drag.x)<2||count===Math.abs(h.i-before.idx)?before.smooth.radius:count;
+   if(D.smooth.radius!==value){D.smooth.radius=value;update()}
+  }else if(h.part==='move'){
+   const d=nearest(x,0,true)-drag.startAnchor,span=before.smooth.end-before.smooth.start;
+   const lo=clamp(before.smooth.start+d,0,last()-span),hi=lo+span;
+   if(lo!==D.smooth.start||hi!==D.smooth.end){D.smooth.start=lo;D.smooth.end=hi;update()}
+  }else{
+   let sub=drag.sub||h.part;
+   if(sub==='auto'){
+    if(Math.abs(x-drag.x)<2)sub=null;
+    else sub=drag.sub=(x-drag.x)*order()<0?'lo':'hi';
+   }
+   if(sub&&Math.abs(x-drag.x)>=1){
+    const i=nearest(x,0,true);
+    const lo=sub==='lo'?Math.min(i,D.smooth.end):D.smooth.start,hi=sub==='hi'?Math.max(i,D.smooth.start):D.smooth.end;
+    if(lo!==D.smooth.start||hi!==D.smooth.end){D.smooth.start=lo;D.smooth.end=hi;update()}
+   }
+  }
+ }
+ plot.style.cursor=h.part==='move'?'grabbing':'ew-resize';
+ $('tip').textContent=handleReadout(h)+' · 松开确定 · Esc 取消';
 }
 plot.onpointerdown=e=>{
  if(drag||e.button>1)return;
@@ -50,14 +109,10 @@ plot.onpointerdown=e=>{
   drag={kind,x,y,id:e.pointerId,start:view.slice(),g:geom};
   showZoomBounds(x,y);return
  }
- const handle=kind==='edit'&&followHandleAt(x,y);
- if(handle)kind='resizeFollow';
- if(kind==='edit'&&D.mode===4&&Math.abs(y-(T-13))<=11){
-  let left=Math.abs(x-geom.X(D.p[D.lo][0])),right=Math.abs(x-geom.X(D.p[D.hi][0]));
-  if(Math.min(left,right)<=11)kind=left<=right?'lo':'hi'
- }
- if(!['pan','lo','hi','resizeFollow'].includes(kind)&&(x<L-12||x>R+12||y<T-12||y>B+12))return;
- e.preventDefault();hover=-1;
+ const handle=kind==='edit'?handleAt(x,y,e.pointerType==='touch'):null;
+ if(handle)kind='handle';
+ if(!['pan','handle'].includes(kind)&&(x<L-12||x>R+12||y<T-12||y>B+12))return;
+ e.preventDefault();hover=-1;hoverHandle=handle?.key||null;
  if(kind==='add'){
   let a=ux(x),b=uy(y);
   let i=D.p.findIndex(p=>(p[0]-a)*order()>0);
@@ -76,35 +131,56 @@ plot.onpointerdown=e=>{
  drag={kind,x,y,id:e.pointerId,start:view.slice(),snapshot,before:snapshot.lines[book.active],w:weights(D),anchor:nearest(x,y,true),g:geom};
  if(handle){
   drag.handle=handle;drag.limit=0;
-  drag.group=D.mode===FOLLOW_POINT?'followPoint':'asym';
-  drag.field=D.mode===FOLLOW_POINT?(handle.inner?'inner':'outer'):handle.key;
-  for(let i=D.idx+handle.dir;i>=0&&i<D.p.length&&!D.locked[i];i+=handle.dir)drag.limit++;
-  update();resizeFollow(x)
+  if(handle.kind==='follow'){
+   drag.group=D.mode===FOLLOW_POINT?'followPoint':'asym';
+   drag.field=D.mode===FOLLOW_POINT?(handle.inner?'inner':'outer'):handle.key;
+   drag.limit=Math.abs(reachIndex(D.idx,handle.dir,LIMIT)-D.idx);
+  }else if(handle.kind==='radius'){
+   drag.limit=Math.abs(reachIndex(D.idx,handle.step,LIMIT)-D.idx);
+  }else if(handle.kind==='edge'){
+   drag.limit=Math.abs(reachIndex(handle.bound,handle.dir,LIMIT)-handle.bound);
+  }else if(handle.kind==='range'){
+   if(handle.part==='move')drag.startAnchor=drag.anchor;
+   else if(D.lo===D.hi)drag.sub=D.lo===0?'hi':D.hi===last()?'lo':'auto';
+  }else if(handle.kind==='smooth'){
+   if(handle.part==='radius')drag.limit=handle.step<0?D.idx:last()-D.idx;
+   else if(handle.part==='move')drag.startAnchor=drag.anchor;
+   else if(D.smooth.start===D.smooth.end)drag.sub=D.smooth.start===0?'hi':D.smooth.end===last()?'lo':'auto';
+  }
+  update();resizeHandle(x)
  }
  if(kind==='pan')plot.style.cursor='grabbing';
  if(kind==='select'){D.mode=4;D.idx=D.lo=D.hi=drag.anchor;update()}
+ if(kind==='smoothSelect'){D.smooth.scope='custom';D.smooth.start=D.smooth.end=drag.anchor;update()}
 };
 plot.onpointermove=e=>{
  let [x,y]=mouse(e);
  if(!drag){
   const hit=railHit(x,y);
   if(hit){
-   if(hover!==-1){hover=-1;draw()}
+   if(hover!==-1||hoverHandle){const had=hoverHandle;hover=-1;hoverHandle=null;if(had)update();else draw()}
    if(viewLocks[hit.rail.axis]){plot.style.cursor='not-allowed';return}
    plot.style.cursor=hit.part==='window'?'grab':hit.part==='jump'?'pointer':hit.rail.vertical?'ns-resize':'ew-resize';
    return
   }
+  const h=tool==='edit'&&!space?handleAt(x,y,e.pointerType==='touch'):null;
+  const nextKey=h?.key||null;
+  if(h){
+   if(hover!==-1||hoverHandle!==nextKey){hover=-1;hoverHandle=nextKey;syncHandleHighlight();draw()}
+   plot.style.cursor=h.part==='move'?'grab':'ew-resize';
+   return
+  }
+  if(hoverHandle){hoverHandle=null;syncHandleHighlight();update()}
   let k=tool==='edit'&&!space&&(!isFollow(D.mode)||y>=geom.T-1)?nearest(x,y):-1;
   if(k!==hover){hover=k;draw()}
-  let handle=D.mode===4&&tool==='edit'&&Math.abs(y-(geom.T-13))<=11&&[D.lo,D.hi].some(i=>Math.abs(x-geom.X(D.p[i][0]))<=11);
-  plot.style.cursor=space||tool==='pan'?'grab':(handle||followHandleAt(x,y))?'ew-resize':tool==='edit'?(k<0?'default':D.locked[k]?'pointer':D.fix?'ns-resize':'move'):'crosshair';
+  plot.style.cursor=space||tool==='pan'?'grab':tool==='edit'?(k<0?'default':D.locked[k]?'pointer':D.fix?'ns-resize':'move'):'crosshair';
   return
  }
  if(drag.id!==e.pointerId)return;
  if(drag.kind==='box'){showZoomBounds(x,y);return}
  if(drag.kind==='rail'){moveRail(x,y);return}
  let {g,kind,start,before,w}=drag,[a,b,c,d]=start;
- if(kind==='resizeFollow'){resizeFollow(x);return}
+ if(kind==='handle'){resizeHandle(x);return}
  if(kind==='pan'){
   let dx=(x-drag.x)*(b-a)/(g.R-g.L),dy=(y-drag.y)*(d-c)/(g.B-g.T);
   view=[a-dx,b-dx,c+dy,d+dy];draw();return
@@ -113,9 +189,9 @@ plot.onpointermove=e=>{
   let i=nearest(x,y,true);D.lo=Math.min(i,drag.anchor);D.hi=Math.max(i,drag.anchor);
   D.idx=Math.floor((D.lo+D.hi)/2);update(true);return
  }
- if(kind==='lo'||kind==='hi'){
-  let i=nearest(x,y,true);D[kind]=kind==='lo'?Math.min(i,D.hi):Math.max(i,D.lo);
-  D.idx=clamp(D.idx,D.lo,D.hi);update(true);return
+ if(kind==='smoothSelect'){
+  let i=nearest(x,y,true);D.smooth.start=Math.min(i,drag.anchor);D.smooth.end=Math.max(i,drag.anchor);
+  update();return
  }
  let [u,v]=before.p[before.idx],sx=(b-a)/(g.R-g.L),sy=(d-c)/(g.B-g.T);
  let rawX=u+(x-drag.x)*sx,rawY=v-(y-drag.y)*sy;
@@ -148,8 +224,8 @@ function finish(cancel=false){
   tool='edit';update();return
  }
  if(kind==='rail'){if(cancel)view=start;update();return}
- if(cancel||invalid){useBook(snapshot);view=start;update(true);if(invalid&&!cancel)notify(invalid);return}
- if(kind==='resizeFollow'){update();save();return}
+ if(cancel||invalid){useBook(snapshot);view=start;hoverHandle=null;if(kind==='smoothSelect')tool='edit';update(true);if(invalid&&!cancel)notify(invalid);return}
+ if(kind==='handle'){hoverHandle=null;update();save();return}
  if(kind==='edit'&&pending&&!same(pending,before.p)){
   try{
    useBook({...snapshot,lines:snapshot.lines.map((l,i)=>i===snapshot.active?{...l,p:pending}:{...l})});
@@ -158,7 +234,7 @@ function finish(cancel=false){
   catch(e){useBook(snapshot);view=start;notify(e.message)}
  }
  if(warn)notify('X 不能越过相邻点，已保留原横坐标');
- if(['select','lo','hi'].includes(kind)){tool='edit';save()}
+ if(['select','smoothSelect'].includes(kind)){tool='edit';save()}
  update()
 }
 plot.onpointerup=e=>{
@@ -172,7 +248,7 @@ plot.onpointerup=e=>{
 };
 plot.onpointercancel=()=>finish(true);
 plot.onlostpointercapture=()=>finish(true);
-plot.onpointerleave=()=>{if(!drag&&hover!==-1){hover=-1;draw()}};
+plot.onpointerleave=()=>{if(!drag&&(hover!==-1||hoverHandle)){const had=hoverHandle;hover=-1;hoverHandle=null;if(had)update();else draw()}};
 plot.onwheel=e=>{
  e.preventDefault();if(drag)return;
  let [x,y]=mouse(e),{L,R,T,B}=geom;
@@ -181,7 +257,7 @@ plot.onwheel=e=>{
  zoom((e.deltaY||e.deltaX)>0?1.16:1/1.16,clamp((x-L)/(R-L),0,1),clamp((B-y)/(B-T),0,1),e.shiftKey);
 };
 window.onkeydown=e=>{
- if($('dialog').open||e.target.matches('input,textarea,select,[contenteditable]'))return;
+ if(document.body.dataset.app==='25d'||$('dialog').open||e.target.matches('input,textarea,select,[contenteditable]'))return;
  let k=e.key.toLowerCase();
  if(k==='escape'){finish(true);tool='edit';$('menu').hidden=true;update();return}
  if(drag)return;
@@ -203,7 +279,8 @@ window.onkeydown=e=>{
  if(k==='g')$('snapToggle').click();
  if(k==='m')$('smoothOnce').click();
  if(k==='p'||k==='t')jumpTurningPoint(k==='p',e.shiftKey);
- if(['v','a','s','h'].includes(k)){tool=({v:'edit',a:'add',s:'select',h:'pan'})[k];update()}
+ if(k==='['||k===']'){e.preventDefault();nudgeRange(k===']'?1:-1,e.shiftKey?5:1);return}
+ if(['v','a','s','h'].includes(k)){tool=({v:'edit',a:'add',s:'select',h:'pan'})[k];hoverHandle=null;update()}
 };
 window.onkeyup=e=>{if(e.key===' '){space=false;if(!drag)plot.style.cursor=tool==='edit'?'default':tool==='pan'?'grab':'crosshair'}};
 window.onblur=()=>{space=false;finish(true)};

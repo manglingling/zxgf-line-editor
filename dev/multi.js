@@ -48,7 +48,7 @@ function useBook(b){book=b;D=b.lines[b.active]}
 function switchLine(i){
  if(drag||i===book.active)return;
  book.active=i;D=book.lines[i];if(!D.visible){D.visible=true;view=null}
- tool='edit';hover=-1;reveal();update(true);save()
+ tool='edit';hover=-1;hoverHandle=null;reveal();update(true);save()
 }
 function followers(state=book){
  const c=state.lines[state.active].cross;

@@ -1,0 +1,176 @@
+<i data-only="25d"></i><button data-only="25d" id="s25Rename" title="修改曲面名称"><span id="s25Name"></span><b data-icon="pencil"></b></button>
+<span data-only="25d" id="s25Save" class="sub"></span><div data-only="25d" class="grow"></div>
+<button data-only="25d" class="icon" id="s25Undo" title="撤销 Ctrl+Z" data-icon="undo"><span>撤销</span></button><button data-only="25d" class="icon" id="s25Redo" title="重做 Ctrl+Y" data-icon="redo"><span>重做</span></button>
+<button data-only="25d" class="icon" id="s25Reset" title="恢复当前曲面的初始 Z 值" data-icon="reset"><span>还原曲面</span></button>
+<i data-only="25d"></i><button data-only="25d" class="border" id="s25Load" data-icon="import">导入数据</button>
+<div data-only="25d" class="relative"><button class="primary s25Primary" id="s25Export" data-icon="export">导出<b data-icon="down"></b></button>
+<div id="s25Menu" class="popMenu" hidden>
+<button type="button" data-s25out="allxyz" data-s25multi data-icon="table" hidden>全部曲面 XYZ CSV</button>
+<button type="button" data-s25out="allraw" data-s25multi data-icon="reset" hidden>全部原始 XYZ CSV</button>
+<button type="button" data-s25out="split" data-s25multi data-icon="layers" hidden>每张曲面一个 CSV · ZIP</button>
+<hr data-s25multi hidden>
+<button type="button" data-s25out="xyz" data-icon="table">当前曲面 XYZ CSV</button>
+<button type="button" data-s25out="copy" data-icon="copy">复制 XYZ 坐标</button>
+<button type="button" data-s25out="matrix" data-icon="grid">二维矩阵 CSV（y\x）</button>
+<button type="button" data-s25out="raw" data-icon="reset">原始 XYZ CSV</button>
+<hr>
+<button type="button" data-s25out="xz" data-icon="chart">当前 X-Z 剖面 CSV</button>
+<button type="button" data-s25out="yz" data-icon="chart">当前 Y-Z 剖面 CSV</button>
+<hr>
+<button type="button" data-s25out="png" data-icon="image">高清 3D 截图 PNG</button>
+<button type="button" data-s25out="json" data-icon="file">保存 2.5D 项目 JSON</button>
+<hr>
+<button type="button" data-s25out="guide" data-icon="export">下载 2.5D AI 引导文件</button>
+</div></div>
+<!--SPLIT-->
+<div id="app25d" data-only="25d" data-layout="quad">
+<section id="s25Stage" class="panel">
+<div id="s25SurfBar" class="row"><div id="s25SurfList" class="row" aria-label="切换当前曲面"></div><button type="button" class="small" id="s25AddSurf" title="追加导入、复制或新建曲面" data-icon="plus">添加曲面</button><div class="grow"></div><div id="s25ViewGrp" class="row" data-s25multi hidden><div id="s25StackMode" class="row segmented miniSeg" role="radiogroup" aria-label="多曲面叠放方式"><button type="button" role="radio" data-smode="stack" class="on" aria-checked="true" title="按真实 Z 叠合在一起对比高低 (O)">叠合</button><button type="button" role="radio" data-smode="spread" aria-checked="false" title="在视图中竖向错层偏移避免堆叠，不改实际数据 (O)">错层</button><button type="button" role="radio" data-smode="solo" aria-checked="false" title="仅显示当前编辑曲面，不改其他曲面的显示勾选 (Shift+O)">仅当前</button></div><div id="s25SpreadWrap" class="row teal" hidden title="调整错层视图间距（仅影响显示，不改变真实 Z 数据）"><span class="sub">间距</span><input type="range" id="s25SpreadPct" min="5" max="150" step="5" value="40" aria-label="错层视图间距"><output id="s25SpreadTxt">40%</output></div></div><button type="button" class="small" id="s25ManageSurf" title="管理多张曲面（显示、颜色、重命名、自定义视图偏移、复制、移除）" data-icon="layers">曲面管理</button><i></i><button type="button" class="small" id="s25CrossSurf" title="设置当前曲面的跟随联动对象" data-icon="link"><span id="s25CrossLabel">跨面联动</span></button></div>
+<div id="s25Tools" class="row">
+<div id="s25Toolset" class="row">
+<button type="button" data-s25tool="edit" data-icon="pointer" title="点选并在 3D / X-Z / Y-Z 拖动编辑 Z (V)">编辑点</button>
+<button type="button" data-s25tool="brush" data-icon="brush" title="在 X-Y 顶面涂抹抬高或压低 Z (B)">刷子</button>
+<button type="button" data-s25tool="box" data-icon="range" title="在 X-Y 顶面框选矩形区域 (S)">框选区域</button>
+<button type="button" data-s25tool="orbit" data-icon="rotate" title="拖拽旋转 3D 曲面视角 (H)">旋视角</button>
+<button type="button" data-s25tool="wheel" data-icon="poly" title="整面滚轮：在页面任意视图滚动滚轮实时调节 1–6 阶曲面形变或去基底 (W)">滚轮形变</button>
+</div>
+<div id="s25BrushBar" class="row" hidden>
+<div class="row segmented miniSeg"><button type="button" data-bdir="1" title="涂抹抬高 Z">+ 抬高</button><button type="button" data-bdir="-1" title="涂抹压低 Z（按住 Shift 临时反向）">− 压低</button></div>
+</div>
+<i></i><button type="button" id="s25Batch" data-icon="adjust" title="批量处理选定矩形区域">区域处理</button>
+<button type="button" id="s25PlaneOp" data-icon="plane" title="整面倾斜平面、1–6 阶多项式拟合与去趋势 (P)">整面拟合</button>
+<div class="grow"></div>
+<div id="s25Layouts" class="row segmented miniSeg" role="tablist" aria-label="视图布局">
+<button type="button" data-s25view="quad" class="on" title="同时显示 3D 与三面视图 (1)">四视图</button>
+<button type="button" data-s25view="3d" title="仅显示 3D 曲面 (2)">3D</button>
+<button type="button" data-s25view="xy" title="仅显示 X-Y 顶面热力图 (3)">X-Y</button>
+<button type="button" data-s25view="xz" title="仅显示 X-Z 剖面 (4)">X-Z</button>
+<button type="button" data-s25view="yz" title="仅显示 Y-Z 剖面 (5)">Y-Z</button>
+</div>
+<button type="button" class="icon" id="s25CamReset" data-icon="fit" title="重置 3D 视角与缩放 (F)"></button>
+</div>
+<div id="s25WheelBar" class="row" hidden>
+<select id="s25WhMode" aria-label="滚轮作用模式" title="选择滚轮对整面的作用方式"></select>
+<div class="row s25WhGrp"><span class="sub">阶数</span><div id="s25WhOrder" class="row segmented miniSeg" role="radiogroup" aria-label="多项式阶数 1 到 6"><button type="button" role="radio" data-word="1">1阶</button><button type="button" role="radio" data-word="2" class="on" aria-checked="true">2阶</button><button type="button" role="radio" data-word="3">3阶</button><button type="button" role="radio" data-word="4">4阶</button><button type="button" role="radio" data-word="5">5阶</button><button type="button" role="radio" data-word="6">6阶</button></div></div>
+<select id="s25WhShape" aria-label="多项式形变形态" title="选择 1–6 阶多项式形态"></select>
+<div class="row s25WhGrp"><span class="sub" id="s25WhStepLbl">步长</span><input type="text" id="s25WhStep" inputmode="decimal" spellcheck="false" placeholder="自动" title="每格滚轮增量（留空自动取 Z 跨度 2% 或 10%；按住 Shift 为 0.2× 精调）"><button type="button" class="miniBtn" id="s25WhDec" data-icon="minus" title="减小一格"></button><button type="button" class="miniBtn" id="s25WhInc" data-icon="plus" title="增大一格"></button></div>
+<span class="sub" id="s25WhAcc"></span>
+<div class="grow"></div>
+<button type="button" class="miniBtn s25ViewPill" id="s25WhMore" title="打开整面倾斜与 1–6 阶拟合弹窗 (P)">倾斜与拟合…</button>
+</div>
+<div id="s25Legend" class="row">
+<label class="s25Chk"><input type="checkbox" id="s25Compare" checked>原始对比</label>
+<label class="s25Chk"><input type="checkbox" id="s25Wire" checked>网格线</label>
+<label class="s25Chk" title="在 X-Z / Y-Z 剖面显示当前修改范围包含的折线（浅色在前，深色在后）"><input type="checkbox" id="s25Adj" checked>范围折线</label>
+<label class="s25Chk"><input type="checkbox" id="s25Delta">ΔZ 差值</label>
+<label class="s25Chk s25CmapWrap">配色<select id="s25Cmap" aria-label="热力图配色"><option value="ocean">海洋</option><option value="warm">暖色</option><option value="viridis">翠绿</option><option value="ice">冰蓝</option><option value="gray">灰度</option></select></label>
+<div class="grow"></div>
+<div class="s25BtnGrp row">
+<button type="button" id="s25SnapToggle" class="small" data-icon="magnet" title="开关 Z 吸附并立即对齐全部未锁定点 (G)"><span id="s25SnapLabel">Z 0.5</span></button>
+<button type="button" id="s25SnapCfg" class="small" title="设置 Z 吸附步长">步长</button>
+</div>
+<button type="button" id="s25Axes" class="small border" data-icon="axes" title="设置坐标轴名称与规则网格范围">坐标轴</button>
+</div>
+<div id="s25Grid">
+<article class="s25Pane" data-pane="3d">
+<div class="s25PaneHead row"><span class="s25Dot d3d"></span><strong>3D 曲面</strong><span class="sub" id="s25Meta3d">X-Y-Z</span><button type="button" class="miniBtn s25ViewPill" id="s25ViewPill" hidden title="点击切换回叠合对比 (O)">点此叠合</button><div class="grow"></div><button type="button" class="miniBtn" data-cam="iso" title="等轴 3D 视角">等轴</button><button type="button" class="miniBtn" data-cam="top" title="俯视 X-Y">俯视</button><button type="button" class="miniBtn" data-cam="front" title="正视 X-Z">正视</button><button type="button" class="miniBtn" data-cam="side" title="侧视 Y-Z">侧视</button><button type="button" class="miniIcon" data-max="3d" data-icon="expand" title="放大/还原 3D 视图"></button></div>
+<div class="s25CanvasWrap"><canvas id="cv3d" aria-label="3D 曲面视图，拖动节点调整 Z，拖动空白处旋转视角"></canvas></div>
+</article>
+<article class="s25Pane" data-pane="xy">
+<div class="s25PaneHead row"><span class="s25Dot dxy"></span><strong>X-Y 顶面</strong><span class="sub" id="s25MetaXY"></span><div class="grow"></div><button type="button" class="miniBtn" id="s25ResetZ" hidden title="复位 Z 轴显示范围">复位</button><button type="button" class="miniBtn s25LockBtn" id="s25LockZ" aria-pressed="false" title="固定/解锁 Z 坐标显示范围"></button><button type="button" class="miniIcon" data-max="xy" data-icon="expand" title="放大/还原 X-Y 视图"></button></div>
+<div class="s25CanvasWrap"><canvas id="cvXY" aria-label="X-Y 顶面热力图，显示 Z 分布与当前剖面位置"></canvas></div>
+</article>
+<article class="s25Pane" data-pane="xz">
+<div class="s25PaneHead row"><span class="s25Dot dxz"></span><strong>X-Z 剖面</strong><span class="sub" id="s25MetaXZ"></span><div class="grow"></div><div class="s25Step row"><button type="button" id="s25PrevY" data-icon="left" title="上一 Y 切片"></button><span id="s25SliceY"></span><button type="button" id="s25NextY" data-icon="right" title="下一 Y 切片"></button></div><button type="button" class="miniIcon" data-max="xz" data-icon="expand" title="放大/还原 X-Z 视图"></button></div>
+<div class="s25CanvasWrap"><canvas id="cvXZ" aria-label="X-Z 剖面编辑视图，上下拖动节点编辑 Z"></canvas></div>
+</article>
+<article class="s25Pane" data-pane="yz">
+<div class="s25PaneHead row"><span class="s25Dot dyz"></span><strong>Y-Z 剖面</strong><span class="sub" id="s25MetaYZ"></span><div class="grow"></div><div class="s25Step row"><button type="button" id="s25PrevX" data-icon="left" title="上一 X 切片"></button><span id="s25SliceX"></span><button type="button" id="s25NextX" data-icon="right" title="下一 X 切片"></button></div><button type="button" class="miniIcon" data-max="yz" data-icon="expand" title="放大/还原 Y-Z 视图"></button></div>
+<div class="s25CanvasWrap"><canvas id="cvYZ" aria-label="Y-Z 剖面编辑视图，上下拖动节点编辑 Z"></canvas></div>
+</article>
+</div>
+<div id="s25Status" class="row"><b data-icon="mouse"></b><span id="s25Tip"></span><div class="grow"></div><span id="s25Stats" class="sub"></span></div>
+</section>
+<aside id="s25Aside">
+<section class="panel" id="s25Point">
+<div class="row heading"><b data-icon="target"></b><h2>当前节点</h2><span id="s25GridTag" class="tag"></span><div class="grow"></div><span id="s25CoordIdx" class="sub s25IdxTag"></span></div>
+<div class="s25Tri">
+<label><span id="s25LblX">X</span><input type="text" id="s25InX" spellcheck="false" inputmode="decimal"></label>
+<label><span id="s25LblY">Y</span><input type="text" id="s25InY" spellcheck="false" inputmode="decimal"></label>
+<div><div class="row s25ZHead"><label for="s25InZ" id="s25LblZ">Z</label><div class="grow"></div><button type="button" id="s25DecZ" data-icon="minus" title="减小 Z"></button><button type="button" id="s25IncZ" data-icon="plus" title="增大 Z"></button></div><input type="text" id="s25InZ" spellcheck="false" inputmode="decimal"></div>
+</div>
+<div class="row s25PtAct">
+<label class="row s25Chk"><input type="checkbox" id="s25FixXY" checked>固定 XY 网格</label>
+<span id="s25DzTag" class="sub"></span>
+<div class="grow"></div>
+<button type="button" class="small" id="s25Lock"></button>
+</div>
+</section>
+<section class="panel" id="s25Chain">
+<div class="row heading"><b data-icon="link"></b><h2>联动与范围</h2><div class="grow"></div><button type="button" id="s25Help" class="small" data-icon="help">操作说明</button></div>
+<div id="s25Modes">
+<button type="button" data-s25mode="follow" title="核心同步平移，外圈按曲线与强度过渡">随点平移</button>
+<button type="button" data-s25mode="single" title="仅修改当前单个节点">单点编辑</button>
+<button type="button" data-s25mode="smooth" title="按所选曲线从中心平滑衰减">平滑衰减</button>
+<button type="button" data-s25mode="linear" title="按线性距离衰减">线性衰减</button>
+<button type="button" data-s25mode="box" title="矩形区域整体平移，可带边缘衰减">区域平移</button>
+<button type="button" data-s25mode="all" title="整张曲面等量平移">整面平移</button>
+</div>
+<div class="row segmented s25ScopeSeg" id="s25PlaneScope">
+<button type="button" data-pscope="surface" title="同时沿 X 和 Y 两个方向联动">二维面联动</button>
+<button type="button" data-pscope="slice" title="在 X-Z 仅联动当前 Y 行，在 Y-Z 仅联动当前 X 列">仅当前剖面</button>
+</div>
+<div id="s25CtrlArea">
+<div id="s25LinkRow">
+<div class="row s25OptRow"><label class="row s25Chk"><input type="checkbox" id="s25LinkXY" checked>XY 半径同步</label><div class="grow"></div><span class="sub" id="s25ShapeLbl">形状 · 椭圆</span></div>
+<div id="s25ShapeGrid" role="radiogroup" aria-label="修改范围形状"></div>
+<div class="s25SlRow" id="s25AngleRow" hidden><label for="s25Angle">形状旋转</label><div class="trackWrap slim"><input id="s25Angle" type="range" min="-180" max="180" step="5" value="0"></div><output id="s25AngleTxt" title="双击重置为 0°">0°</output></div>
+</div>
+<div id="s25FollowBox">
+<div class="s25SlRow"><label class="syncKey" for="s25InIX">同步 X</label><div class="trackWrap slim"><input id="s25RngIX" type="range" min="0" max="15"></div><input id="s25InIX" type="number" min="0" max="1024"></div>
+<div class="s25SlRow" id="s25RowIY"><label class="syncKey" for="s25InIY">同步 Y</label><div class="trackWrap slim"><input id="s25RngIY" type="range" min="0" max="15"></div><input id="s25InIY" type="number" min="0" max="1024"></div>
+<div class="s25SlRow teal"><label class="fadeKey" for="s25InOX">过渡 X</label><div class="trackWrap slim"><input id="s25RngOX" type="range" min="0" max="15"></div><input id="s25InOX" type="number" min="0" max="1024"></div>
+<div class="s25SlRow teal" id="s25RowOY"><label class="fadeKey" for="s25InOY">过渡 Y</label><div class="trackWrap slim"><input id="s25RngOY" type="range" min="0" max="15"></div><input id="s25InOY" type="number" min="0" max="1024"></div>
+</div>
+<div id="s25RadBox" hidden>
+<div class="s25SlRow"><label for="s25InRX">半径 X</label><div class="trackWrap slim"><input id="s25RngRX" type="range" min="1" max="15"></div><input id="s25InRX" type="number" min="1" max="1024"></div>
+<div class="s25SlRow" id="s25RowRY"><label for="s25InRY">半径 Y</label><div class="trackWrap slim"><input id="s25RngRY" type="range" min="1" max="15"></div><input id="s25InRY" type="number" min="1" max="1024"></div>
+</div>
+<div id="s25BoxBox" hidden>
+<div class="row s25BoxLine"><span>X 序号</span><input id="s25BX0" type="number" min="1"><span>至</span><input id="s25BX1" type="number" min="1"><button type="button" class="small" id="s25PickBox" data-icon="range">框选</button></div>
+<div id="s25DualX" class="dualHost" aria-label="X 区域范围滑条"></div>
+<div class="row s25BoxLine"><span>Y 序号</span><input id="s25BY0" type="number" min="1"><span>至</span><input id="s25BY1" type="number" min="1"></div>
+<div id="s25DualY" class="dualHost teal" aria-label="Y 区域范围滑条"></div>
+<div class="s25SlRow teal"><label class="fadeKey" for="s25InBF">边缘衰减</label><div class="trackWrap slim"><input id="s25RngBF" type="range" min="0" max="15"></div><input id="s25InBF" type="number" min="0" max="1024"></div>
+<div class="row s25BoxLine"><label for="s25OffZ">ΔZ</label><input id="s25OffZ" type="number" step="any" value="1"><button type="button" class="border small" id="s25ApplyZ">平移区域</button></div>
+</div>
+<div id="s25FadeBox" class="teal">
+<div class="s25SlRow" id="s25CurveRow"><label for="s25Curve">过渡曲线</label><select id="s25Curve" aria-label="过渡曲线"></select><svg id="s25Graph" width="72" height="22" viewBox="0 0 72 22" aria-label="过渡曲线示意"></svg></div>
+<div class="s25SlRow"><label for="s25Str">过渡强度</label><div class="trackWrap slim"><input id="s25Str" type="range" min="0" max="100" step="1"></div><output id="s25StrTxt">100%</output></div>
+</div>
+<div id="s25BrushCfg" class="teal" hidden>
+<div class="s25SlRow"><label for="s25BStep">刷子力度</label><div class="trackWrap slim"><input id="s25BStep" type="range" min="1" max="100" step="1"></div><output id="s25BStepTxt">25%</output></div>
+</div>
+<p id="s25ModeDesc" class="sub" hidden></p>
+</div>
+<div id="s25Smooth">
+<div class="row smoothHeading"><b data-icon="wave"></b><strong>曲面平滑</strong><div class="grow"></div><label class="row s25Chk" for="s25AutoSm">移动后平滑<input type="checkbox" role="switch" id="s25AutoSm"></label></div>
+<div class="row smoothRow"><label for="s25SmMode">模式</label><select id="s25SmMode" aria-label="平滑模式" aria-describedby="s25SmHint"></select><svg id="s25SmGraph" viewBox="0 0 60 24" width="54" height="24" aria-hidden="true"></svg></div>
+<div class="sub s25SmHint" id="s25SmHint"></div>
+<div class="row smoothRow"><label for="s25SmScope">范围</label><select id="s25SmScope"><option value="affected">跟随当前范围</option><option value="slice">当前剖面（X/Y）</option><option value="all">整张曲面</option></select><span class="sub" id="s25SmCnt"></span></div>
+<div class="row smoothRow teal"><label for="s25SmPow">强度</label><input type="range" min="0" max="100" step="1" id="s25SmPow"><output id="s25SmPowTxt">50%</output></div>
+<div class="row smoothActions">
+<label class="row s25Chk"><input type="checkbox" id="s25KeepCtr" checked>保中心</label>
+<label class="row s25Chk"><input type="checkbox" id="s25KeepEdge" checked>保外边</label>
+<div class="grow"></div>
+<button type="button" class="primary s25Primary" id="s25SmOnce" title="悬停在图上预览，点击执行一次 (M)">平滑一次</button>
+</div>
+<div id="s25SmPrev" class="s25SmPrev">
+<div class="row s25SmPrevHead"><span id="s25SmPrevTxt" class="sub"></span><div class="grow"></div><label class="row s25Chk s25SmPinLbl" title="在 X-Z / Y-Z / 3D 图上常驻显示绿色虚线预测"><input type="checkbox" id="s25SmPin">图上预览</label></div>
+<div class="s25SmPrevWrap"><svg id="s25SmPrevSvg" viewBox="0 0 280 46" preserveAspectRatio="none" aria-label="平滑前后对比预测"></svg><span id="s25SmPrevTag" class="s25SmPrevTag" aria-hidden="true"></span></div>
+</div>
+</div>
+<div id="s25Summary" class="row"></div>
+</section>
+</aside>
+</div>

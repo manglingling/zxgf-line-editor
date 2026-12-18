@@ -89,8 +89,10 @@ input[type=checkbox]{margin:0;accent-color:var(--blue);width:15px;height:15px;cu
 .segmented button.on{background:white;box-shadow:0 1px 4px #23355d16}
 #neighborhood label{margin-top:18px}
 output{font-weight:600;color:var(--blue)}
-input[type=range]{appearance:none;margin:14px 0 6px;height:5px;display:block;width:100%;background:linear-gradient(to right,var(--blue) var(--val),#e7ebf3 var(--val));border-radius:6px;cursor:pointer}
-input[type=range]::-webkit-slider-thumb{appearance:none;height:15px;width:15px;border-radius:50%;border:2.5px solid var(--blue);background:white;box-shadow:0 1px 4px #24418433}
+input[type=range]{appearance:none;margin:14px 0 6px;height:5px;display:block;width:100%;background:linear-gradient(to right,var(--accent,var(--blue)) var(--val),#e7ebf3 var(--val));border-radius:6px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;height:15px;width:15px;border-radius:50%;border:2.5px solid var(--accent,var(--blue));background:white;box-shadow:0 1px 4px #24418433}
+input[type=range]::-moz-range-thumb{height:15px;width:15px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--accent,var(--blue));background:white;box-shadow:0 1px 4px #24418433}
+.teal{--accent:#008575}
 #summary{border-top:1px solid var(--line);padding-top:14px;color:var(--sub);font-size:13px}
 #summary strong{font-weight:600;color:var(--blue)}
 .wide{width:100%;margin-top:16px}
@@ -263,7 +265,7 @@ main{padding:7px;gap:8px}#tools button{font-size:0;gap:0;width:32px}#toolset but
 #neighborhood .radiusLine{margin-top:9px}
 #chain .segmented button{height:28px;padding:0 6px}
 #bounds,#smoothPanel{font-size:13px}
-#chain #bounds input,#smoothPanel input[type=number],#chain select{height:30px;min-width:0;padding:3px 6px;margin:0;font-size:13px;border-radius:6px}
+#chain #bounds input:not([type=range]),#smoothPanel input[type=number],#chain select{height:30px;min-width:0;padding:3px 6px;margin:0;font-size:13px;border-radius:6px}
 .intervalRow,.edgeRow,.smoothRow{gap:8px;margin-top:9px}
 .intervalRow label,.edgeRow label,.smoothRow label{white-space:nowrap;min-width:27px}
 #bounds .intervalRow input{width:0;flex:1;text-align:center}
@@ -273,8 +275,16 @@ main{padding:7px;gap:8px}#tools button{font-size:0;gap:0;width:32px}#toolset but
 #bounds #applyShift{color:var(--blue);min-width:82px}
 .edgeHeading{font-size:13px;margin-top:8px}
 #sides{margin-top:4px}
-#bounds .edgeRow input{width:77px;text-align:center}
-#bounds .edgeRow select,#smoothPanel select{flex:1}
+#bounds .edgeRow{gap:5px}
+#bounds .edgeRow input[type=number]{width:52px;padding:2px 3px;text-align:center;color:var(--accent,#008575)}
+#bounds .edgeRow select{flex:0 1 88px;min-width:64px;padding:2px 4px}
+#bounds .edgeRow .trackWrap.slim{flex:1;min-width:44px}
+#smoothPanel select{flex:1}
+#smoothPanel #smoothRadiusRow .trackWrap.slim{flex:1;min-width:52px}
+#smoothPanel #smoothRadiusRow input[type=number]{flex:0 0 58px;width:58px;color:var(--accent,#008575)}
+#pickSmooth{color:#007a69;background:#e8f6f3;font-size:12px;height:30px;padding:0 7px;flex-shrink:0}
+#pickSmooth:hover:not(:disabled){background:#d6efe9;color:#00695a}
+#pickSmooth.on{background:#008575;color:white}
 .edgeRow span{color:var(--sub)}
 #smoothPanel{border-top:1px solid var(--line);padding:13px 0}
 #strategyHint{font-size:12px;line-height:1.5;margin:4px 0 2px;color:#566784}
@@ -348,7 +358,7 @@ main{padding:7px;gap:8px}#tools button{font-size:0;gap:0;width:32px}#toolset but
  #chain #modes button svg{width:25px}
  #chain #modes{gap:4px}
  #chain .segmented button{height:24px}
- #chain #bounds input,#chain select,#bounds button.small{height:27px}
+ #chain #bounds input:not([type=range]),#chain select,#bounds button.small{height:27px}
  #chain .edgeHeading{height:19px}
 }
 #lineBar #append{width:auto;font-size:12px;gap:3px;padding:0 7px;flex-shrink:0}
@@ -370,23 +380,39 @@ header .icon span{display:none}
 .followModes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #chain #modes .followModes button{flex-direction:row;gap:6px;font-weight:600;height:43px}
 #chain #modes .followModes svg{width:38px;height:22px}
-#asymGrid{display:grid;grid-template-columns:80px repeat(2,minmax(0,1fr));align-items:center;text-align:center;gap:5px 9px;font-size:13px;margin:11px 0 7px}
+#asymGrid{display:grid;grid-template-columns:72px repeat(2,minmax(0,1fr));align-items:center;text-align:center;gap:4px 8px;font-size:13px;margin:9px 0 6px}
 #asymGrid span{text-align:left}
 #asymGrid span:first-child,#asymGrid b{font-size:12px;color:#64738c;font-weight:500}
 #asymGrid b{display:block;text-align:center}
-#asymGrid input{height:29px;margin:0;text-align:center;font-size:14px;padding:0 3px;color:var(--blue)}
-#asymGrid input:nth-last-child(-n+2){color:#008575}
-#asymGrid input.adjusting,#followPoint input.adjusting{box-shadow:0 0 0 2px currentColor}
-.syncKey:before,.fadeKey:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 9px 0 3px;background:#325fee}
+.asymCell{display:flex;flex-direction:column;gap:2px;min-width:0}
+#asymGrid input[type=number]{height:27px;margin:0;text-align:center;font-size:13px;padding:0 3px;color:var(--accent,var(--blue))}
+#asymGrid input[type=number].adjusting,#followPoint input[type=number].adjusting,#radiusNum.adjusting,#bounds input[type=number].adjusting,#smoothPanel input[type=number].adjusting{box-shadow:0 0 0 2px var(--accent,var(--blue));border-color:var(--accent,var(--blue))}
+.syncKey:before,.fadeKey:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 7px 0 2px;background:#325fee;flex-shrink:0}
 .fadeKey:before{background:#008575;transform:rotate(45deg);border-radius:2px}
 #asymPanel .sub{font-size:12px}
-#followPoint{padding-top:8px}
-.followControl{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:13px}
-.followControl .trackWrap{flex:1;min-width:0;margin:0 4px}
+#followPoint{padding-top:6px}
+.followControl{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px}
+.followControl label{display:inline-flex;align-items:center;white-space:nowrap;cursor:pointer}
+.followControl .trackWrap{flex:1;min-width:0;margin:0 2px}
+#chain .trackWrap.slim{height:16px;margin:0}
+#chain .trackWrap.slim input[type=range]{margin:0;padding:0;border:0;height:4px}
+#chain .trackWrap.slim input[type=range]::-webkit-slider-thumb{height:12px;width:12px;border-width:2px}
+#chain .trackWrap.slim input[type=range]::-moz-range-thumb{height:12px;width:12px;border-width:2px}
 .followControl .trackWrap input{margin:0}
-.followControl .trackWrap.charged input{background:linear-gradient(100deg,#563df3,#179efb,#813bea);box-shadow:0 0 7px #6c72ff73}
-#followPoint input[type=number]{width:72px;height:28px;padding:1px 3px;font-size:13px;text-align:center;color:var(--blue);margin:0}
-#followHint{margin-top:6px;line-height:1.65}
+.trackWrap.charged input[type=range]{background:linear-gradient(100deg,#563df3,#179efb,#813bea);box-shadow:0 0 7px #6c72ff73}
+.trackWrap.charged input[type=range]::-webkit-slider-thumb{border-color:#7141ff;box-shadow:0 0 6px #8653ff;position:relative;z-index:2}
+.trackWrap.charged input[type=range]::-moz-range-thumb{border-color:#7141ff;box-shadow:0 0 6px #8653ff}
+#followPoint input[type=number]{width:66px;height:28px;padding:1px 3px;font-size:13px;text-align:center;color:var(--accent,var(--blue));margin:0}
+#followPoint select{flex:1;height:28px;padding:2px 6px;font-size:13px}
+#followPoint output{color:var(--accent,#008575);font-size:12px;min-width:34px;text-align:right}
+#followGraph,#asymGraph{flex:none}
+#followHint{margin-top:4px;line-height:1.5}
+.asymSub{font-size:12px;color:#56657e}
+#chain #asymGrid select{height:26px;padding:1px 4px;font-size:12px;min-width:0}
+.asymStr{display:flex;align-items:center;gap:4px;min-width:0}
+.asymStr .trackWrap.slim{flex:1;min-width:40px}
+.asymStr output{color:var(--accent,#008575);font-size:11px;min-width:30px;text-align:right}
+.asymFoot{margin-top:4px;gap:6px}
 #outerHint{font-size:12px}
 #chain:has(#bounds:not([hidden])) #modes>button{height:41px;gap:0}
 #chain:has(#bounds:not([hidden])) #modes>button svg{height:16px}
@@ -448,3 +474,32 @@ header .icon span{display:none}
 .guideBox button{background:#fff;border:1px solid #c8d8ff;color:#244bc4;font-size:13px;white-space:nowrap}
 .guideBox button:hover{background:#e3edff}
 @media(max-width:520px){.guideBox button{width:100%}}
+.dualHost{margin-top:4px}
+.dualRange{position:relative;height:18px;display:flex;align-items:center;touch-action:none;user-select:none;cursor:pointer}
+.dualRange.disabled{opacity:.42;pointer-events:none}
+.dualTrack{position:absolute;left:7px;right:7px;height:5px;border-radius:5px;background:#e3e8f2}
+.dualFill{position:absolute;height:5px;border-radius:5px;background:var(--accent,var(--blue));cursor:grab;min-width:4px}
+.dualFill:before{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+.dualRange.dragging .dualFill{cursor:grabbing}
+.dualThumb{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:white;border:2.5px solid var(--accent,var(--blue));box-shadow:0 1px 4px #20376c30;transform:translate(-50%,-50%);cursor:ew-resize;z-index:1;padding:0}
+.dualThumb:after{content:"";position:absolute;inset:-6px 0}
+.dualThumb:hover,.dualThumb.active,.dualThumb:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent);outline:none;z-index:2}
+.miniBox{margin:10px 0 6px;padding:8px 10px 6px;border:1px solid #e1e7f2;border-radius:10px;background:#f8faff}
+.miniHead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin-bottom:4px}
+.miniHead strong{color:var(--text);font-weight:600}
+.miniSvg{display:block;width:100%;height:68px;border-radius:6px;background:white;border:1px solid #e8edf6}
+.miniBox .dualHost{margin:4px 1px 0}
+.miniActions{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.miniActions button.small{height:26px;font-size:12px;padding:0 8px;color:var(--blue);background:#eef3ff}
+.miniActions button.small:hover:not(:disabled){background:#dfe9ff}
+.axisSlider{margin:4px 0 2px}
+#scopeHint.action{cursor:pointer;color:#007a69;text-decoration:underline dotted;text-underline-offset:2px}
+#scopeHint.action:hover{color:#005d50}
+@media(min-width:901px) and (max-height:790px){
+ #chain #bounds .edgeRow input[type=number],#chain #bounds .edgeRow select,#smoothPanel #smoothLo,#smoothPanel #smoothHi,#smoothPanel #smoothRadius,#pickSmooth{height:26px}
+ .dualHost{margin-top:2px}
+ .dualRange{height:15px}
+ .dualThumb{width:12px;height:12px;border-width:2px}
+ #asymGrid{gap:3px 6px;margin:6px 0 4px}
+ #asymGrid input[type=number]{height:24px}
+}
